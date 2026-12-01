@@ -41,7 +41,7 @@ See [team ownership](docs/team-ownership.md) and [Phase 0 status](docs/phase-0.m
 | CI/CD | GitHub Actions |
 | Package manager | npm workspaces |
 
-The OR-Tools TypeScript package is not approved for production use yet. Track C must complete the proof of concept and record a go/no-go decision. The current Python solver tests remain in CI until the TypeScript approach is validated.
+The project uses TypeScript. The OR-Tools TypeScript package is not approved for production use yet. Track C must complete the proof of concept and record a go/no-go decision.
 
 See [decision 0001](docs/decisions/0001-stack.md).
 

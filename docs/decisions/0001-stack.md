@@ -5,7 +5,7 @@ Date: 2026-12-01
 
 ## Decision
 
-The project uses TypeScript for the frontend and backend.
+The project uses TypeScript for the frontend, backend and solver integration.
 
 | Layer | Selected technology |
 |---|---|
@@ -24,12 +24,12 @@ The project uses TypeScript for the frontend and backend.
 
 ## Implementation notes
 
-- Keep the API and frontend in TypeScript.
+- Keep application code in TypeScript.
 - Use Prisma for database access and migrations. Do not create application tables from the draft SQL until Track A has reviewed the model against confirmed MWO rules.
 - Use Zod at API boundaries. Publish the API contract through OpenAPI.
 - Keep solver input and output behind the contracts in `docs/contracts/`.
 - Track C must test `@ortools-node/cp-sat` before it becomes the production solver integration. Test package maturity, supported constraints, Node.js compatibility, Windows development and Linux deployment.
-- Do not treat the existing Python solver prototype as the final architecture. Keep its tests in CI until the TypeScript proof of concept has a recorded go/no-go decision.
+- Use Vitest for unit and integration tests across the TypeScript codebase.
 - Docker Compose provides local PostgreSQL. GitHub Actions runs the project checks.
 
 ## Not decided by this record

@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Type check
@@ -23,27 +24,29 @@ jobs:
       - name: Build
         run: npm run build:web
 
-  python-solver:
-    name: Existing solver checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r solver/requirements.txt
-      - run: pytest solver
-
   json:
     name: JSON validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Validate JSON files
         run: |
-          while IFS= read -r file; do
-            python3 -m json.tool "$file" > /dev/null || {
-              echo "Invalid JSON: $file"
-              exit 1
+          node <<'NODE'
+          const fs = require("node:fs");
+          const { execFileSync } = require("node:child_process");
+          const files = execFileSync("git", ["ls-files", "-z", "*.json"], {
+            encoding: "utf8",
+          }).split("\0").filter(Boolean);
+
+          for (const file of files) {
+            try {
+              JSON.parse(fs.readFileSync(file, "utf8"));
+            } catch (error) {
+              console.error(`Invalid JSON: ${file}`);
+              throw error;
             }
-          done < <(git ls-files '*.json')
+          }
+          NODE

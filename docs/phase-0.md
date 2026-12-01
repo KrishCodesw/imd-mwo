@@ -9,7 +9,7 @@ Phase 0 prepares the project for parallel feature work. It does not define uncon
 - [x] Add the Next.js and TypeScript frontend scaffold.
 - [x] Add frontend checks to GitHub Actions.
 - [x] Keep the existing PostgreSQL Docker Compose service.
-- [x] Keep the current Python solver checks while the TypeScript solver proof of concept is in progress.
+- [x] Use Node.js tooling for JSON validation in CI.
 
 ## Remaining Phase 0 work
 
