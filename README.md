@@ -1,35 +1,81 @@
 # MWO Duty Roster System
 
-A web app for MWO Mumbai that replaces the daily manual Excel "Duty Arrangement" sheets:
-default roster, admin edits, leave and attendance, staffing checks, suggested cover,
-the generated duty arrangement sheet, and notifications. The admin approves every change.
+A web app for MWO Mumbai. It will replace the daily manual Excel "Duty Arrangement" sheets with a default roster, admin edits, leave and attendance, staffing checks, cover suggestions, generated duty arrangement sheets and notifications.
 
-## Layout
+The system suggests changes. An admin must approve each change before it affects the live roster or reaches staff.
 
-| Folder | What lives here | Track owner |
+## Team ownership
+
+| Track | Owner | Main area |
 |---|---|---|
-| `services/api` | Backend: roster, leave, swap ledger, notifications | A |
-| `apps/web` | Frontend: login, roster grid, attendance, suggestions, staff view | B |
-| `solver` | Validation and cover solver (pure Python, tested) | C |
-| `docs` | Rules, assumptions, decisions, contracts, user guide | all |
-| `seed` | Staff list and sample duty arrangements from the 28 and 29 Oct 2026 sheets | all |
+| A | Krish | `services/api`, database and shared API contracts |
+| B | Bhummi | `apps/web`, frontend and user experience |
+| C | Yash | `solver`, validation and cover optimisation |
 
-## Start here
+See [team ownership](docs/team-ownership.md) and [Phase 0 status](docs/phase-0.md).
 
-1. Read `docs/rules.md`. Several rules are still open and block specific work.
-2. Copy `.env.example` to `.env`, then run `docker compose up -d` to start the database.
-3. Pick an issue from the current GitHub Milestone with your track label.
+## Repository layout
+
+| Folder | Purpose | Owner |
+|---|---|---|
+| `services/api` | Fastify API, roster, leave, swap ledger and notifications | Track A |
+| `apps/web` | Next.js frontend, roster grid, attendance, suggestions and staff view | Track B |
+| `solver` | Duty validation and cover optimisation | Track C |
+| `docs` | Rules, assumptions, decisions, contracts and user guide | All |
+| `seed` | Sample staff and duty arrangement data | All |
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js + TypeScript |
+| Backend | Fastify + TypeScript |
+| Database | PostgreSQL |
+| ORM and migrations | Prisma |
+| Validation | Zod |
+| API documentation | OpenAPI with Fastify Swagger |
+| Solver | Google OR-Tools CP-SAT |
+| Solver integration | TypeScript proof of concept required for `@ortools-node/cp-sat` |
+| Tests | Vitest |
+| Local services | Docker Compose |
+| CI/CD | GitHub Actions |
+| Package manager | npm workspaces |
+
+The project uses TypeScript. The OR-Tools TypeScript package is not approved for production use yet. Track C must complete the proof of concept and record a go/no-go decision.
+
+See [decision 0001](docs/decisions/0001-stack.md).
+
+## Local development
+
+Requirements: Node.js 22+, npm and Docker.
+
+1. Copy `.env.example` to `.env`.
+2. Start PostgreSQL:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Install JavaScript dependencies:
+
+   ```bash
+   npm install
+   ```
+
+4. Start the frontend:
+
+   ```bash
+   npm run dev:web
+   ```
+
+5. Open `http://localhost:3000`.
 
 ## Working rules
 
-- `main` is always working. Never push to it; open a pull request.
-- Branch names: `a/roster-api`, `b/roster-grid`, `c/validation` (track letter, then topic).
-- Every pull request needs one review from someone else. Rotation: A reviews B, B reviews C, C reviews A.
-- Issue titles start with their point estimate, for example `[3] Roster API: month endpoint`.
-- Change anything in `docs/contracts` only with a pull request all three approve.
-- Done means: merged to `main`, CI green, tests for new logic, docs updated if a rule or contract changed.
-
-## Stack
-
-Not decided yet. Proposal: Next.js (TypeScript), FastAPI, PostgreSQL, OR-Tools, Docker, GitHub Actions.
-Record the decision in `docs/decisions/0001-stack.md`.
+- `main` must stay in a working state. Do not push directly to it.
+- Use a feature branch and open a pull request.
+- Branch names use the track letter and topic, for example `a/roster-api`, `b/roster-grid` and `c/validation`.
+- Every pull request needs one review from another track. Rotation: A reviews B, B reviews C, C reviews A.
+- Shared contract changes need approval from all three tracks.
+- Do not invent operational rules. The Confirmed table in `docs/rules.md` is the only source for rules.
+- Done means: CI passes, tests pass, docs are updated and the pull request is merged.

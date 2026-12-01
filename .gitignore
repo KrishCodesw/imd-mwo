@@ -1,10 +1,12 @@
 .env
+.env.local
+.env.*.local
 node_modules/
 .next/
+out/
 dist/
-__pycache__/
-.pytest_cache/
-.venv/
-*.pyc
+build/
+coverage/
+*.tsbuildinfo
+.vercel/
 .DS_Store
-.sh
