@@ -23,6 +23,31 @@ jobs:
       - name: Build
         run: npm run build:web
 
+  api:
+    name: Fastify API checks
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://roster:change-me@localhost:5432/roster?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Generate Prisma client
+        run: npm run prisma:generate --workspace @imd-mwo/api
+      - name: Validate Prisma schema
+        run: npm run prisma:validate --workspace @imd-mwo/api
+      - name: Type check
+        run: npm run typecheck:api
+      - name: Lint
+        run: npm run lint:api
+      - name: Test
+        run: npm run test:api
+      - name: Build
+        run: npm run build:api
+
   json:
     name: JSON validation
     runs-on: ubuntu-latest
