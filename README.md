@@ -53,7 +53,7 @@ Requirements: Node.js 22+, npm and Docker.
 2. Start PostgreSQL:
 
    ```bash
-   docker compose up -d
+   docker compose up -d db
    ```
 
 3. Install JavaScript dependencies:
@@ -62,13 +62,27 @@ Requirements: Node.js 22+, npm and Docker.
    npm install
    ```
 
-4. Start the frontend:
+4. Generate the Prisma client:
+
+   ```bash
+   npm run prisma:generate
+   ```
+
+5. Start the API:
+
+   ```bash
+   npm run dev:api
+   ```
+
+6. Start the frontend in another terminal:
 
    ```bash
    npm run dev:web
    ```
 
-5. Open `http://localhost:3000`.
+7. Check the API at `http://localhost:4000/health`. Open API docs at `http://localhost:4000/docs`. Open the frontend at `http://localhost:3000`.
+
+The health route checks API liveness only. It does not confirm database readiness. No MWO-specific tables or roster rules are included in this foundation.
 
 ## Working rules
 
