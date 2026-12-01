@@ -2,25 +2,26 @@
 
 Phase 0 prepares the project for parallel feature work. It does not define unconfirmed MWO duty rules.
 
-## Completed in the initial setup
+## Completed
 
 - [x] Confirm team ownership: A — Krish, B — Bhummi, C — Yash.
 - [x] Accept the TypeScript-first technology stack.
 - [x] Add the Next.js and TypeScript frontend scaffold.
 - [x] Add frontend checks to GitHub Actions.
-- [x] Keep the existing PostgreSQL Docker Compose service.
-- [x] Use Node.js tooling for JSON validation in CI.
+- [x] Add the Fastify API workspace and health endpoint.
+- [x] Add the initial Prisma PostgreSQL datasource configuration.
+- [x] Add PostgreSQL health checks to Docker Compose.
+- [x] Add API typecheck, lint, test, Prisma validation and build checks to CI.
 
 ## Remaining Phase 0 work
 
 | Work | Owner | Result |
 |---|---|---|
 | Confirm duty, leave, staffing and approval rules with the MWO admin | A — Krish | Update `docs/rules.md`; do not code unconfirmed rules |
-| Review the draft data model and set up Prisma | A — Krish | Prisma schema and migration plan |
-| Scaffold Fastify + TypeScript API | A — Krish | Health endpoint and API project checks |
+| Review the draft data model against confirmed rules | A — Krish | Reviewed Prisma schema and migration plan |
 | Define roster and leave API contracts | A — Krish, review by B and C | Versioned contract in `docs/contracts/` |
-| Test the OR-Tools TypeScript package | C — Yash | Small proof of concept and go/no-go record |
-| Review the frontend scaffold and build the first roster view | B — Bhummi | Roster grid using sample data |
+| Test the OR-Tools TypeScript package | C — Yash | Small proof of concept and go/no-go decision |
+| Build the first roster view | B — Bhummi | Roster grid using sample data |
 | Confirm hosting, notification channel and IMD integration | A — Krish | Recorded decisions after admin input |
 
 ## Exit conditions
