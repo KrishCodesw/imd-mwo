@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const modules = [
   {
     title: "Duty roster",
@@ -20,13 +22,13 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="MWO Duty Roster home">
+        <Link className="brand" href="/" aria-label="MWO Duty Roster home">
           <span className="brand-mark">MWO</span>
           <span>
             <strong>Duty Roster</strong>
             <small>Mumbai</small>
           </span>
-        </a>
+        </Link>
         <span className="environment-label">Project scaffold</span>
       </header>
 
