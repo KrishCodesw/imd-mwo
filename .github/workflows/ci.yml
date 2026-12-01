@@ -1,10 +1,30 @@
 name: ci
+
 on:
   pull_request:
   push:
     branches: [main]
+
 jobs:
-  python:
+  web:
+    name: Next.js checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Type check
+        run: npm run typecheck:web
+      - name: Lint
+        run: npm run lint:web
+      - name: Build
+        run: npm run build:web
+
+  python-solver:
+    name: Existing solver checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,12 +33,17 @@ jobs:
           python-version: "3.12"
       - run: pip install -r solver/requirements.txt
       - run: pytest solver
+
   json:
+    name: JSON validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Validate JSON files
         run: |
-          for f in $(git ls-files '*.json'); do
-            python3 -m json.tool "$f" > /dev/null || { echo "Invalid JSON: $f"; exit 1; }
-          done
+          while IFS= read -r file; do
+            python3 -m json.tool "$file" > /dev/null || {
+              echo "Invalid JSON: $file"
+              exit 1
+            }
+          done < <(git ls-files '*.json')

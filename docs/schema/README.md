@@ -1,16 +1,15 @@
-# Schema draft
+# Database schema draft
 
-`schema.draft.sql` is a PostgreSQL draft of the data model, written before the stack is final.
-Use it as the starting point for migrations once the stack is accepted (`docs/decisions/0001-stack.md`).
+`schema.draft.sql` is a PostgreSQL design draft. It is not a production migration.
 
-Design choices to review:
+The accepted stack uses Prisma for the data model and migrations. Track A must review the draft against the answers in `docs/admin-questions.md` and the Confirmed table in `docs/rules.md` before creating `schema.prisma` or applying migrations.
 
-- The default roster is stored as a cycle plus a per-batch offset. Admin edits are separate rows in
-  `roster_overrides`, so the generated roster can be regenerated without losing edits.
-- A leave records the duty it vacated (`vacated_duty`). The cover suggestion needs this to know what to fill.
-- Cover assignments replace the free-text "in place of ..." remark with structured data, and
-  `swap_ledger` tracks what is owed.
-- One duty per person per date is enforced by primary and unique keys.
-- Cover is created only after approval, so a suggestion never changes the live roster.
+Current design points to review:
 
-Every `QUESTION` comment in the SQL points to `docs/admin-questions.md`.
+- The default roster uses a cycle and a per-batch offset.
+- Admin edits are separate from the generated roster.
+- Leave records retain the duty that they vacated.
+- Cover assignments and the swap ledger use structured records.
+- A cover suggestion does not change the live roster. Admin approval is required.
+
+Every `QUESTION` comment in the SQL points to an open question. Do not treat an assumption as a confirmed rule.

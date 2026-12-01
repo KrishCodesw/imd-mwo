@@ -1,7 +1,14 @@
 .env
+.env.local
+.env.*.local
 node_modules/
 .next/
+out/
 dist/
+build/
+coverage/
+*.tsbuildinfo
+.vercel/
 __pycache__/
 .pytest_cache/
 .venv/
