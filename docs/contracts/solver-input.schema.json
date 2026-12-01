@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SolverInput (draft)",
+  "type": "object",
+  "required": ["rules", "staff", "roster", "leaves"],
+  "properties": {
+    "rules": {
+      "type": "object",
+      "description": "Loaded from the rules config. Minimum staffing per shift and designation group.",
+      "properties": {
+        "min_staffing": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "designation", "group"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "designation": {"type": "string"},
+          "group": {"type": "string"}
+        }
+      }
+    },
+    "roster": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["staff_id", "date", "duty"],
+        "properties": {
+          "staff_id": {"type": "string"},
+          "date": {"type": "string", "format": "date"},
+          "duty": {"type": "string"}
+        }
+      }
+    },
+    "leaves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["staff_id", "date", "type", "vacated_duty"],
+        "properties": {
+          "staff_id": {"type": "string"},
+          "date": {"type": "string", "format": "date"},
+          "type": {"type": "string"},
+          "vacated_duty": {"type": "string"}
+        }
+      }
+    },
+    "ledger": {
+      "type": "array",
+      "description": "Open swap obligations: who covered whom and what is still owed.",
+      "items": {"type": "object"}
+    }
+  }
+}

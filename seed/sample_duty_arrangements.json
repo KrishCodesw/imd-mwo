@@ -1,0 +1,22 @@
+[
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-29", "name": "Aarti Thakur", "designation": "Meteorologist-A", "duty": "E", "leave_type": null, "remark": "As per roster", "kind": "roster"},
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-29", "name": "Amit Kumar", "designation": "Meteorologist-A", "duty": "E", "leave_type": "Restricted Holiday", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-29", "name": "Amol Karawade", "designation": "MTS", "duty": "N", "leave_type": null, "remark": "In place of M of 29-10-2026 and E of 30-10-2026", "kind": "cover"},
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-30", "name": "Avinash Sarvekar", "designation": "Meteorologist-A", "duty": "N", "leave_type": null, "remark": "In place of N of 31-10-2026", "kind": "cover"},
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-31", "name": "Aarti Thakur", "designation": "Meteorologist-A", "duty": "N", "leave_type": null, "remark": "In place of N of 30-10-2026", "kind": "cover"},
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-31", "name": "Rahul Yadav", "designation": "Scientific Assistant", "duty": "E", "leave_type": "Compensatory Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-28", "location": "MWO", "date": "2026-10-31", "name": "Dasharath Jadhav", "designation": "MTS", "duty": "M", "leave_type": "Compensatory Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-28", "location": "Juhu", "date": "2026-10-29", "name": "Aarti Thakur", "designation": "Meteorologist-A", "duty": "EJ", "leave_type": null, "remark": "Cancelled", "kind": "cancelled"},
+  {"sheet_date": "2026-10-28", "location": "Juhu", "date": "2026-10-29", "name": "Aakanksha Tirpude", "designation": "Scientific Assistant", "duty": "EJ", "leave_type": null, "remark": "In place of D1", "kind": "cover"},
+  {"sheet_date": "2026-10-28", "location": "Juhu", "date": "2026-10-31", "name": "Harshlata Nagarikar", "designation": "Meteorologist-A", "duty": "EJ", "leave_type": "Casual Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-28", "location": "Juhu", "date": "2026-10-31", "name": "Sunil Patel", "designation": "Meteorologist-A", "duty": "EJ", "leave_type": null, "remark": "In place of Forecast", "kind": "cover"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-10-30", "name": "Manoj Ingulkar", "designation": "Meteorologist-B", "duty": "E", "leave_type": null, "remark": "In place of M of 30-10-2026", "kind": "cover"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-10-30", "name": "Avinash Sarvekar", "designation": "Meteorologist-A", "duty": "M", "leave_type": null, "remark": "In place of E of 30-10-2026", "kind": "cover"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-10-30", "name": "Ganesh Mistry", "designation": "MTS", "duty": "M", "leave_type": "Casual Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-11-01", "name": "Ajit Kavatkar", "designation": "Meteorologist-A", "duty": "E", "leave_type": "Casual Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-11-01", "name": "Vinod Naik", "designation": "Meteorologist-A", "duty": "E", "leave_type": "Casual Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-11-01", "name": "Vijay Kalal", "designation": "Scientific Assistant", "duty": "M", "leave_type": "Earned Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-29", "location": "MWO", "date": "2026-11-01", "name": "Rahul Yadav", "designation": "Scientific Assistant", "duty": "M", "leave_type": "Paternity Leave", "remark": "Approved", "kind": "leave"},
+  {"sheet_date": "2026-10-29", "location": "Juhu", "date": "2026-11-01", "name": "Bajrang Kamble", "designation": "MTS", "duty": "MJ", "leave_type": null, "remark": "In place of Forecast", "kind": "cover"},
+  {"sheet_date": "2026-10-29", "location": "Juhu", "date": "2026-11-01", "name": "Ajit Ambhore", "designation": "MTS", "duty": "EJ", "leave_type": null, "remark": "In place of MJ of 01-11-2026", "kind": "cover"}
+]

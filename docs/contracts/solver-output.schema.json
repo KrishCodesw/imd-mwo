@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SolverOutput (draft)",
+  "type": "object",
+  "required": ["proposals", "unfilled"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["staff_id", "date", "shift", "reason"],
+        "properties": {
+          "staff_id": {"type": "string"},
+          "date": {"type": "string", "format": "date"},
+          "shift": {"type": "string"},
+          "covers_staff_id": {"type": ["string", "null"]},
+          "reason": {"type": "string"},
+          "score": {"type": "number"}
+        }
+      }
+    },
+    "unfilled": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["date", "shift", "group", "missing"],
+        "properties": {
+          "date": {"type": "string", "format": "date"},
+          "shift": {"type": "string"},
+          "group": {"type": "string"},
+          "missing": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}
