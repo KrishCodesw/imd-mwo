@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import swagger from "@fastify/swagger";
-import swaggerUi from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
 
 export function buildApp() {
   const app = Fastify({
