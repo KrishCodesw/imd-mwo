@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/duty-arrangement-sheet.schema.json",
+  "title": "DutyArrangementSheet (v0)",
+  "description": "One duty arrangement sheet, stored as one row per person per duty date. Matches seed/sample_duty_arrangements.json. The meaning of M/N, '-', OFF, D1 and 'in place of Forecast' is unconfirmed: see docs/rules.md questions 2, 6 and 7. Draft: needs approval from Tracks A, B and C.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "sheet_date",
+      "location",
+      "date",
+      "name",
+      "designation",
+      "duty",
+      "leave_type",
+      "remark",
+      "kind"
+    ],
+    "properties": {
+      "sheet_date": {
+        "type": "string",
+        "format": "date",
+        "description": "Date the sheet was issued, not the duty date."
+      },
+      "location": {"type": "string", "enum": ["MWO", "Juhu"]},
+      "date": {"type": "string", "format": "date", "description": "Duty date."},
+      "name": {"type": "string", "minLength": 1},
+      "designation": {
+        "type": "string",
+        "enum": ["Meteorologist-A", "Meteorologist-B", "Scientific Assistant", "MTS"]
+      },
+      "duty": {"type": "string", "enum": ["M", "E", "N", "MJ", "EJ", "D1", "-", "OFF"]},
+      "leave_type": {
+        "type": ["string", "null"],
+        "enum": [
+          "Casual Leave",
+          "Earned Leave",
+          "Paternity Leave",
+          "Restricted Holiday",
+          "Compensatory Leave",
+          null
+        ]
+      },
+      "remark": {"type": "string"},
+      "kind": {"type": "string", "enum": ["roster", "leave", "cover", "cancelled"]}
+    }
+  }
+}

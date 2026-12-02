@@ -1,0 +1,20 @@
+[
+  {
+    "id": "leave-2026-10-29-amit-kumar",
+    "staff_id": "amit-kumar",
+    "date": "2026-10-29",
+    "type": "Restricted Holiday",
+    "status": "approved",
+    "vacated_duty": "E",
+    "approved_by": "admin-1"
+  },
+  {
+    "id": "leave-2026-10-31-rahul-yadav",
+    "staff_id": "rahul-yadav",
+    "date": "2026-10-31",
+    "type": "Compensatory Leave",
+    "status": "approved",
+    "vacated_duty": "E",
+    "approved_by": "admin-1"
+  }
+]

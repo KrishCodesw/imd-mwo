@@ -1,0 +1,35 @@
+[
+  {
+    "sheet_date": "2026-10-28",
+    "location": "MWO",
+    "date": "2026-10-29",
+    "name": "Aarti Thakur",
+    "designation": "Meteorologist-A",
+    "duty": "E",
+    "leave_type": null,
+    "remark": "As per roster",
+    "kind": "roster"
+  },
+  {
+    "sheet_date": "2026-10-28",
+    "location": "MWO",
+    "date": "2026-10-29",
+    "name": "Amit Kumar",
+    "designation": "Meteorologist-A",
+    "duty": "E",
+    "leave_type": "Restricted Holiday",
+    "remark": "Approved",
+    "kind": "leave"
+  },
+  {
+    "sheet_date": "2026-10-28",
+    "location": "Juhu",
+    "date": "2026-10-29",
+    "name": "Aarti Thakur",
+    "designation": "Meteorologist-A",
+    "duty": "EJ",
+    "leave_type": null,
+    "remark": "Cancelled",
+    "kind": "cancelled"
+  }
+]

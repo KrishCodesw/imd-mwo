@@ -1,0 +1,5 @@
+[
+  {"date": "2026-10-29", "staff_id": "aarti-thakur", "status": "present"},
+  {"date": "2026-10-29", "staff_id": "amit-kumar", "status": "leave", "remark": "Approved Restricted Holiday"},
+  {"date": "2026-10-29", "staff_id": "amol-karawade", "status": "present"}
+]
