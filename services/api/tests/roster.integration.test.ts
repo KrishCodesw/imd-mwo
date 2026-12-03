@@ -2,13 +2,13 @@ import { execFileSync } from "node:child_process";
 import { describe, it, beforeAll, afterAll, expect } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app.js";
-import { seedFromFiles } from "../src/seed.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!testDatabaseUrl);
 
 let prisma: PrismaClient | undefined;
 let app: ReturnType<typeof buildApp> | undefined;
+let runSeed: (() => void) | undefined;
 
 integration("roster API PostgreSQL integration", () => {
   beforeAll(async () => {
@@ -68,7 +68,7 @@ integration("roster API PostgreSQL integration", () => {
         source: "cover",
       },
     });
-    await seedFromFiles(db);
+    runSeed!();
     const coverCount = await db.rosterEntry.count({
       where: {
         staffId: "avinash-sarvekar",
