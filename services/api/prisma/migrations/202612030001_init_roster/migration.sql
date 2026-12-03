@@ -19,8 +19,8 @@ CREATE TABLE "roster_entries" (
     CONSTRAINT "roster_entries_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "roster_entries_staff_id_date_key" ON "roster_entries"("staff_id", "date");
 CREATE INDEX "roster_entries_date_location_idx" ON "roster_entries"("date", "location");
+CREATE INDEX "roster_entries_staff_id_date_idx" ON "roster_entries"("staff_id", "date");
 
 ALTER TABLE "roster_entries"
 ADD CONSTRAINT "roster_entries_staff_id_fkey"
