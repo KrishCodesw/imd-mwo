@@ -19,9 +19,11 @@ integration("roster API PostgreSQL integration", () => {
 
     process.env.DATABASE_URL = testDatabaseUrl;
     const repoRoot = new URL("../../..", import.meta.url);
+    const npmCli = process.env.npm_execpath;
+    if (!npmCli) throw new Error("Run integration tests through npm so the migration command can use npm_execpath.");
     execFileSync(
-      process.platform === "win32" ? "npm.cmd" : "npm",
-      ["run", "prisma:migrate:deploy", "--workspace", "@imd-mwo/api"],
+      process.execPath,
+      [npmCli, "run", "prisma:migrate:deploy", "--workspace", "@imd-mwo/api"],
       {
         cwd: repoRoot,
         env: { ...process.env, DATABASE_URL: testDatabaseUrl },
