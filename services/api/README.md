@@ -26,7 +26,7 @@ npm run db:seed --workspace @imd-mwo/api
 npm run dev:api
 ```
 
-Set `DATABASE_URL` in `.env` to the local PostgreSQL connection string. Do not use the sample credentials in a shared or production environment.
+Set `DATABASE_URL` in the repository-root `.env` file. The Prisma migration and seed scripts load this file from the workspace directory. Node.js 22.11 or later is required for `--env-file`. Do not use the sample credentials in a shared or production environment.
 
 ## Endpoints
 
