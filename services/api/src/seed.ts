@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { PrismaClient, type RosterEntrySource } from "@prisma/client";
+import { PrismaClient, type Prisma, type RosterEntrySource } from "@prisma/client";
 
 type SeedStaff = {
   name: string;
@@ -16,28 +16,25 @@ type SeedDutyArrangement = {
   kind: "roster" | "leave" | "cover" | "cancelled";
 };
 
-const prisma = new PrismaClient();
-
 function readSeed<T>(path: URL): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
 }
 
 function staffId(name: string) {
-  return name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  return name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function seedEntryId(row: SeedDutyArrangement, id: string) {
-  const key = [id, row.date, row.location, row.kind].join("|");
+  const key = [id, row.date, row.location, row.kind, row.duty].join("|");
   return "seed-" + createHash("sha256").update(key).digest("hex").slice(0, 32);
 }
 
-async function main() {
-  const staff = readSeed<SeedStaff[]>(new URL("../../../seed/staff.json", import.meta.url));
-  const arrangements = readSeed<SeedDutyArrangement[]>(
-    new URL("../../../seed/sample_duty_arrangements.json", import.meta.url),
-  );
-
+export async function seedDatabase(
+  prisma: Prisma.TransactionClient | PrismaClient,
+  staff: SeedStaff[],
+  arrangements: SeedDutyArrangement[],
+) {
   const ids = new Set<string>();
   for (const person of staff) {
     const id = staffId(person.name);
@@ -76,9 +73,24 @@ async function main() {
   }
 }
 
-main()
-  .catch((error: unknown) => {
-    console.error(error);
-    process.exitCode = 1;
-  })
-  .finally(async () => prisma.$disconnect());
+export async function seedFromFiles(prisma: PrismaClient) {
+  const staff = readSeed<SeedStaff[]>(new URL("../../../seed/staff.json", import.meta.url));
+  const arrangements = readSeed<SeedDutyArrangement[]>(
+    new URL("../../../seed/sample_duty_arrangements.json", import.meta.url),
+  );
+  await seedDatabase(prisma, staff, arrangements);
+}
+
+async function main() {
+  const prisma = new PrismaClient();
+  try {
+    await seedFromFiles(prisma);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
