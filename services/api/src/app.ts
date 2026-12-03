@@ -8,6 +8,23 @@ export type AppOptions = {
   prisma?: PrismaClient;
 };
 
+type FastifyValidationIssue = {
+  instancePath: string;
+  params?: Record<string, unknown>;
+  message?: string;
+};
+
+type FastifyValidationError = {
+  validation: FastifyValidationIssue[];
+};
+
+function isFastifyValidationError(error: unknown): error is FastifyValidationError {
+  return typeof error === "object"
+    && error !== null
+    && "validation" in error
+    && Array.isArray(error.validation);
+}
+
 export function buildApp(options: AppOptions = {}) {
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",
@@ -16,7 +33,7 @@ export function buildApp(options: AppOptions = {}) {
   const prisma = options.prisma ?? new PrismaClient();
 
   app.setErrorHandler((error, _request, reply) => {
-    if (error.validation) {
+    if (isFastifyValidationError(error)) {
       return reply.code(400).send({
         error: {
           code: "VALIDATION_ERROR",
