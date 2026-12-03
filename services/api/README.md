@@ -43,7 +43,7 @@ Interactive API documentation is available at `/docs`.
 
 ## PostgreSQL integration tests
 
-Use a separate test database. Set `TEST_DATABASE_URL` to a PostgreSQL URL whose database name contains a `test` segment, for example `roster_test`. The integration test runs `prisma migrate deploy` and the seed routine against that database. It also creates and deletes a test roster entry.
+Use a separate test database. Set `TEST_DATABASE_URL` to a PostgreSQL URL whose database name contains a `test` segment, for example `roster_test`. For the local Docker database, create it once with `docker compose exec db createdb -U roster roster_test`. The integration test runs `prisma migrate deploy` and the seed routine against that database. It also creates and deletes a test roster entry.
 
 ```sh
 TEST_DATABASE_URL="postgresql://roster:change-me@localhost:5432/roster_test?schema=public" npm run test:api:integration
