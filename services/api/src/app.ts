@@ -21,15 +21,21 @@ export function buildApp(options: AppOptions = {}) {
         error: {
           code: "VALIDATION_ERROR",
           message: "The request is not valid.",
-          details: error.validation.map((issue) => ({
-            path: issue.instancePath,
-            message: issue.message ?? "Invalid value.",
-          })),
+          details: error.validation.map((issue) => {
+            const missingProperty = typeof issue.params?.missingProperty === "string"
+              ? issue.params.missingProperty
+              : undefined;
+            const path = [issue.instancePath, missingProperty].filter(Boolean).join("/") || "request";
+            return {
+              path,
+              message: issue.message ?? "Invalid value.",
+            };
+          }),
         },
       });
     }
 
-    return reply.send(error);
+    throw error;
   });
 
   void app.register(swagger, {
