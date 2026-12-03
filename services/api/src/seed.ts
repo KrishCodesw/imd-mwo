@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PrismaClient, type RosterEntrySource } from "@prisma/client";
 
@@ -26,6 +27,11 @@ function staffId(name: string) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+function seedEntryId(row: SeedDutyArrangement, id: string) {
+  const key = [id, row.date, row.location, row.kind].join("|");
+  return "seed-" + createHash("sha256").update(key).digest("hex").slice(0, 32);
+}
+
 async function main() {
   const staff = readSeed<SeedStaff[]>(new URL("../../../seed/staff.json", import.meta.url));
   const arrangements = readSeed<SeedDutyArrangement[]>(
@@ -52,24 +58,21 @@ async function main() {
 
   for (const row of arrangements) {
     if (row.kind === "cancelled") continue;
-    const staffIdValue = staffId(row.name);
+    const id = staffId(row.name);
     const date = new Date(row.date + "T00:00:00.000Z");
+    const entryId = seedEntryId(row, id);
     const data = {
-      staffId: staffIdValue,
+      staffId: id,
       date,
       location: row.location,
       duty: row.duty,
       source: sourceByKind[row.kind],
     };
-    const existing = await prisma.rosterEntry.findFirst({
-      where: data,
-      select: { id: true },
+    await prisma.rosterEntry.upsert({
+      where: { id: entryId },
+      update: data,
+      create: { id: entryId, ...data },
     });
-    if (existing) {
-      await prisma.rosterEntry.update({ where: { id: existing.id }, data });
-    } else {
-      await prisma.rosterEntry.create({ data });
-    }
   }
 }
 
