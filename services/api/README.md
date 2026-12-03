@@ -41,6 +41,16 @@ Set `DATABASE_URL` in the repository-root `.env` file. The Prisma migration and 
 
 Interactive API documentation is available at `/docs`.
 
+## PostgreSQL integration tests
+
+Use a separate test database. Set `TEST_DATABASE_URL` to a PostgreSQL URL whose database name contains a `test` segment, for example `roster_test`. The integration test runs `prisma migrate deploy` and the seed routine against that database. It also creates and deletes a test roster entry.
+
+```sh
+TEST_DATABASE_URL="postgresql://roster:change-me@localhost:5432/roster_test?schema=public" npm run test:api:integration
+```
+
+Do not point `TEST_DATABASE_URL` at a development or production database.
+
 ## Validation and rule boundaries
 
 The API validates month and ISO date formats, required fields, known staff records, and that an entry date belongs to the requested month. It does not enforce duty-code meanings, shift timings, staffing levels, designation eligibility, rest periods, leave policy, or approval rules.
