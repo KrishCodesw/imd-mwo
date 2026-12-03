@@ -15,6 +15,23 @@ export function buildApp(options: AppOptions = {}) {
   const ownsPrismaClient = options.prisma === undefined;
   const prisma = options.prisma ?? new PrismaClient();
 
+  app.setErrorHandler((error, _request, reply) => {
+    if (error.validation) {
+      return reply.code(400).send({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "The request is not valid.",
+          details: error.validation.map((issue) => ({
+            path: issue.instancePath,
+            message: issue.message ?? "Invalid value.",
+          })),
+        },
+      });
+    }
+
+    return reply.send(error);
+  });
+
   void app.register(swagger, {
     openapi: {
       info: {
