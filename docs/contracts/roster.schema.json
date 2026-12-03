@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/roster.schema.json",
+  "title": "RosterView (v0)",
+  "description": "Read-only roster for a month, as shown to the admin and to staff. One entry per person per date. Source says where the duty came from: the generated cycle, an admin override, an approved cover, or leave. Draft: needs approval from Tracks A, B and C.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["month", "days"],
+  "properties": {
+    "month": {"type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"},
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "entries"],
+        "properties": {
+          "date": {"type": "string", "format": "date"},
+          "location": {"type": "string", "enum": ["MWO", "Juhu"]},
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["staff_id", "duty", "source"],
+              "properties": {
+                "staff_id": {"type": "string", "minLength": 1},
+                "name": {"type": "string", "minLength": 1},
+                "designation": {"type": "string", "minLength": 1},
+                "group": {"type": "string", "minLength": 1},
+                "duty": {"type": "string", "minLength": 1},
+                "source": {
+                  "type": "string",
+                  "enum": ["roster", "override", "cover", "leave"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

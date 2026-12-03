@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/staff.schema.json",
+  "title": "StaffSeed (v0)",
+  "description": "Draft staff list used by seed/staff.json. Designations and groups are assumptions recorded in docs/assumptions.md, not confirmed MWO rules. Draft: needs approval from Tracks A, B and C before it is treated as stable.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "designation", "group"],
+    "properties": {
+      "name": {"type": "string", "minLength": 1},
+      "designation": {
+        "type": "string",
+        "enum": ["Meteorologist-A", "Meteorologist-B", "Scientific Assistant", "MTS"]
+      },
+      "group": {"type": "string", "enum": ["Meteorologist", "Support"]}
+    }
+  }
+}

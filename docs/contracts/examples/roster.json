@@ -1,0 +1,35 @@
+{
+  "month": "2026-10",
+  "days": [
+    {
+      "date": "2026-10-29",
+      "location": "MWO",
+      "entries": [
+        {
+          "staff_id": "aarti-thakur",
+          "name": "Aarti Thakur",
+          "designation": "Meteorologist-A",
+          "group": "Meteorologist",
+          "duty": "E",
+          "source": "roster"
+        },
+        {
+          "staff_id": "amit-kumar",
+          "name": "Amit Kumar",
+          "designation": "Meteorologist-A",
+          "group": "Meteorologist",
+          "duty": "E",
+          "source": "leave"
+        },
+        {
+          "staff_id": "amol-karawade",
+          "name": "Amol Karawade",
+          "designation": "MTS",
+          "group": "Support",
+          "duty": "N",
+          "source": "cover"
+        }
+      ]
+    }
+  ]
+}

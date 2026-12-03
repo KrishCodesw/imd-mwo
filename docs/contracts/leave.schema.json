@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/leave.schema.json",
+  "title": "LeaveRecord (v0)",
+  "description": "Approved or requested leave. A leave records the duty it vacated so cover suggestions know what to fill; it is null when the leave fell on a rest day. Leave types are unconfirmed: question 8 in docs/rules.md. Draft: needs approval from Tracks A, B and C.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "staff_id", "date", "type", "status", "vacated_duty"],
+    "properties": {
+      "id": {"type": "string", "minLength": 1},
+      "staff_id": {"type": "string", "minLength": 1},
+      "date": {"type": "string", "format": "date"},
+      "type": {
+        "type": "string",
+        "enum": [
+          "Casual Leave",
+          "Earned Leave",
+          "Paternity Leave",
+          "Restricted Holiday",
+          "Compensatory Leave"
+        ]
+      },
+      "status": {"type": "string", "enum": ["pending", "approved", "rejected", "cancelled"]},
+      "vacated_duty": {
+        "type": ["string", "null"],
+        "description": "The duty this leave removed, or null if the leave fell on a rest day."
+      },
+      "approved_by": {"type": "string", "minLength": 1}
+    }
+  }
+}

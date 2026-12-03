@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "min_staffing": {
+      "M": {"Meteorologist": 1, "Support": 1},
+      "E": {"Meteorologist": 1, "Support": 1},
+      "N": {"Meteorologist": 1, "Support": 1}
+    },
+    "rest_after_night": false
+  },
+  "staff": [
+    {"id": "aarti-thakur", "name": "Aarti Thakur", "designation": "Meteorologist-A", "group": "Meteorologist"},
+    {"id": "amit-kumar", "name": "Amit Kumar", "designation": "Meteorologist-A", "group": "Meteorologist"},
+    {"id": "rahul-yadav", "name": "Rahul Yadav", "designation": "Scientific Assistant", "group": "Support"},
+    {"id": "ganesh-mistry", "name": "Ganesh Mistry", "designation": "MTS", "group": "Support"}
+  ],
+  "roster": [
+    {"staff_id": "aarti-thakur", "date": "2026-10-29", "duty": "E"},
+    {"staff_id": "amit-kumar", "date": "2026-10-29", "duty": "E"},
+    {"staff_id": "rahul-yadav", "date": "2026-10-29", "duty": "M"},
+    {"staff_id": "ganesh-mistry", "date": "2026-10-29", "duty": "N"}
+  ],
+  "leaves": [
+    {"staff_id": "amit-kumar", "date": "2026-10-29", "type": "Restricted Holiday", "vacated_duty": "E"}
+  ]
+}

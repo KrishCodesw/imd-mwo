@@ -1,0 +1,15 @@
+{
+  "proposals": [
+    {
+      "staff_id": "aarti-thakur",
+      "date": "2026-10-29",
+      "shift": "E",
+      "covers_staff_id": "amit-kumar",
+      "reason": "Covers approved Restricted Holiday; same designation and group",
+      "score": 0.9
+    }
+  ],
+  "unfilled": [
+    {"date": "2026-10-29", "shift": "N", "group": "Meteorologist", "missing": 1}
+  ]
+}

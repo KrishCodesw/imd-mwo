@@ -18,3 +18,19 @@ Used in `docs/schema/schema.draft.sql`. Replace with confirmed answers from `doc
 - A person has at most one duty and at most one leave record per date.
 - A leave on a rest day records no vacated duty.
 - Cover is created only after the admin approves it.
+
+## Solver proof of concept assumptions
+
+Used in `solver/src/roster-model.ts`. Every one of these is configuration, never a
+hard-coded rule. See decision [0002](decisions/0002-solver-package.md).
+
+- Minimum staffing is supplied per shift and group. The proof of concept uses 1 of each
+  group per shift only as an example value (question 3).
+- `rest_after_night` is off by default. When on, a night duty blocks the next day's
+  morning duty (question 4).
+- Cover stays inside a group: a Meteorologist is not proposed for a Support duty
+  (question 5).
+- Only the MWO shifts M, E and N are modelled. Juhu codes and D1 are out of scope
+  (question 6).
+- Seed person ids are derived from the name (`aarti-thakur`). The database primary key
+  is Track A's; this id only has to be stable between runs.

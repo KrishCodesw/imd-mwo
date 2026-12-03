@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/attendance.schema.json",
+  "title": "AttendanceRecord (v0)",
+  "description": "Daily attendance per person. Who records attendance, and how, is unconfirmed: question D6 in docs/admin-questions.md. Draft: needs approval from Tracks A, B and C.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["date", "staff_id", "status"],
+    "properties": {
+      "date": {"type": "string", "format": "date"},
+      "staff_id": {"type": "string", "minLength": 1},
+      "status": {"type": "string", "enum": ["present", "leave", "absent"]},
+      "remark": {"type": "string"}
+    }
+  }
+}

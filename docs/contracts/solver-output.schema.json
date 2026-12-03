@@ -1,20 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SolverOutput (draft)",
+  "$id": "https://imd-mwo.local/contracts/v0/solver-output.schema.json",
+  "title": "SolverOutput (v0)",
+  "description": "Suggestions from the solver to the API and the frontend. A proposal never changes the live roster: the admin approves it first. Draft: needs approval from Tracks A, B and C.",
   "type": "object",
+  "additionalProperties": false,
   "required": ["proposals", "unfilled"],
   "properties": {
     "proposals": {
       "type": "array",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["staff_id", "date", "shift", "reason"],
         "properties": {
-          "staff_id": {"type": "string"},
+          "staff_id": {"type": "string", "minLength": 1},
           "date": {"type": "string", "format": "date"},
-          "shift": {"type": "string"},
+          "shift": {"type": "string", "minLength": 1},
           "covers_staff_id": {"type": ["string", "null"]},
-          "reason": {"type": "string"},
+          "reason": {"type": "string", "minLength": 1},
           "score": {"type": "number"}
         }
       }
@@ -23,11 +27,12 @@
       "type": "array",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["date", "shift", "group", "missing"],
         "properties": {
           "date": {"type": "string", "format": "date"},
-          "shift": {"type": "string"},
-          "group": {"type": "string"},
+          "shift": {"type": "string", "minLength": 1},
+          "group": {"type": "string", "minLength": 1},
           "missing": {"type": "integer", "minimum": 1}
         }
       }

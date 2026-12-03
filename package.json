@@ -4,7 +4,8 @@
   "private": true,
   "workspaces": [
     "apps/web",
-    "services/api"
+    "services/api",
+    "solver"
   ],
   "scripts": {
     "dev:web": "npm run dev --workspace @imd-mwo/web",
@@ -18,6 +19,10 @@
     "lint:api": "npm run lint --workspace @imd-mwo/api",
     "typecheck:api": "npm run typecheck --workspace @imd-mwo/api",
     "test:api": "npm run test --workspace @imd-mwo/api",
-    "prisma:generate": "npm run prisma:generate --workspace @imd-mwo/api"
+    "prisma:generate": "npm run prisma:generate --workspace @imd-mwo/api",
+    "build:solver": "npm run build --workspace @imd-mwo/solver",
+    "lint:solver": "npm run lint --workspace @imd-mwo/solver",
+    "typecheck:solver": "npm run typecheck --workspace @imd-mwo/solver",
+    "test:solver": "npm run test --workspace @imd-mwo/solver"
   }
 }

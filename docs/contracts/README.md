@@ -1,11 +1,52 @@
 # Contracts
 
-Formats shared between tracks. Draft versions. Changes need a pull request all three approve.
+Formats shared between tracks. All of these are **draft v0** and need approval from
+Tracks A, B and C before they are treated as stable.
 
-| Contract | Between | File |
-|---|---|---|
-| Solver input | A to C | `solver-input.schema.json` |
-| Solver output | C to B | `solver-output.schema.json` |
-| Roster API, leave record, sheet data | A to B and C | to be written in Phase 0 |
+| Contract | Between | File | Example |
+|---|---|---|---|
+| Staff seed | A to C | `staff.schema.json` | `examples/staff.json` |
+| Duty arrangement sheet | A to B and C | `duty-arrangement-sheet.schema.json` | `examples/duty-arrangement-sheet.json` |
+| Roster view | A to B and C | `roster.schema.json` | `examples/roster.json` |
+| Leave record | A to B and C | `leave.schema.json` | `examples/leave.json` |
+| Attendance record | A to B | `attendance.schema.json` | `examples/attendance.json` |
+| Solver input | A to C | `solver-input.schema.json` | `examples/solver-input.json` |
+| Solver output | C to B | `solver-output.schema.json` | `examples/solver-output.json` |
 
-The Fastify API currently exposes only `GET /health`. It is a liveness endpoint and is not a roster API contract. Define roster and leave request/response schemas with Tracks B and C before adding those routes.
+## Versioning
+
+The version is in the schema `$id`, for example
+`https://imd-mwo.local/contracts/v0/roster.schema.json`.
+
+- Additive, backward compatible changes stay in `v0`.
+- A breaking change copies the files to `v1/` and leaves `v0` in place until all
+  three tracks have moved.
+- Never reuse a version number.
+
+## Validation
+
+Every example is validated against its schema, and the seed files are validated against
+the staff and sheet contracts, by `solver/tests/contracts.test.ts`:
+
+```bash
+npm run test:solver
+```
+
+CI runs the same command. The solver's Zod schemas in `solver/src/contracts.ts` are
+checked against the same examples, so the runtime types and the published schema cannot
+drift apart silently.
+
+## Approval
+
+A contract change needs approval from all three tracks. Open the pull request with the
+`docs/contracts` change called out, and say which version it affects.
+
+## Open questions baked into these drafts
+
+These are assumptions, not confirmed rules. See `docs/rules.md` and `docs/assumptions.md`.
+
+- `min_staffing` is configuration; minimum staffing is question 3.
+- `rest_after_night` is an optional assumption; rest rules are question 4.
+- Leave types are the five seen on the sheets; question 8.
+- Duty codes include `MJ`, `EJ` and `D1`; the meaning of `D1` is question 6.
+- `vacated_duty` is `null` when leave fell on a rest day.

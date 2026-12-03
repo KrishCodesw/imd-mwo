@@ -16,8 +16,6 @@ jobs:
           node-version: "22"
       - name: Pin npm version
         run: npm install --global npm@11.6.2
-      - name: Pin npm version
-        run: npm install --global npm@11.6.2
       - name: Install dependencies
         run: npm install
       - name: Type check
@@ -53,6 +51,27 @@ jobs:
         run: npm run test:api
       - name: Build
         run: npm run build:api
+
+  solver:
+    name: Solver, contracts and seed checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pin npm version
+        run: npm install --global npm@11.6.2
+      - name: Install dependencies
+        run: npm install
+      - name: Type check
+        run: npm run typecheck:solver
+      - name: Lint
+        run: npm run lint:solver
+      - name: Validate contracts, seed data and solver proof of concept
+        run: npm run test:solver
+      - name: Build
+        run: npm run build:solver
 
   json:
     name: JSON validation

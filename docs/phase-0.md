@@ -12,6 +12,8 @@ Phase 0 prepares the project for parallel feature work. It does not define uncon
 - [x] Add the initial Prisma PostgreSQL datasource configuration.
 - [x] Add PostgreSQL health checks to Docker Compose.
 - [x] Add API typecheck, lint, test, Prisma validation and build checks to CI.
+- [x] Add solver, contract and seed checks to CI.
+- [x] Build the solver proof of concept and record a go/no-go decision (decision 0002).
 
 ## Remaining Phase 0 work
 
@@ -20,7 +22,7 @@ Phase 0 prepares the project for parallel feature work. It does not define uncon
 | Confirm duty, leave, staffing and approval rules with the MWO admin | A — Krish | Update `docs/rules.md`; do not code unconfirmed rules |
 | Review the draft data model against confirmed rules | A — Krish | Reviewed Prisma schema and migration plan |
 | Define roster and leave API contracts | A — Krish, review by B and C | Versioned contract in `docs/contracts/` |
-| Test the OR-Tools TypeScript package | C — Yash | Small proof of concept and go/no-go decision |
+| Test the OR-Tools TypeScript package | C — Yash | Proof of concept done; decision [0002](decisions/0002-solver-package.md) is conditional go, Linux only |
 | Build the first roster view | B — Bhummi | Roster grid using sample data |
 | Confirm hosting, notification channel and IMD integration | A — Krish | Recorded decisions after admin input |
 
