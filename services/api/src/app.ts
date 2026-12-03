@@ -1,11 +1,19 @@
 import Fastify from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
+import { PrismaClient } from "@prisma/client";
+import { registerRosterRoutes } from "./roster.js";
 
-export function buildApp() {
+export type AppOptions = {
+  prisma?: PrismaClient;
+};
+
+export function buildApp(options: AppOptions = {}) {
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",
   });
+  const ownsPrismaClient = options.prisma === undefined;
+  const prisma = options.prisma ?? new PrismaClient();
 
   void app.register(swagger, {
     openapi: {
@@ -40,6 +48,14 @@ export function buildApp() {
     },
     async () => ({ status: "ok" as const }),
   );
+
+  registerRosterRoutes(app, prisma);
+
+  if (ownsPrismaClient) {
+    app.addHook("onClose", async () => {
+      await prisma.$disconnect();
+    });
+  }
 
   return app;
 }
