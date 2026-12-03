@@ -30,7 +30,7 @@ integration("roster API PostgreSQL integration", () => {
     );
 
     prisma = new PrismaClient();
-    await seedFromFiles(db);
+    await seedFromFiles(prisma);
     app = buildApp({ prisma });
     await app.ready();
   }, 120_000);
@@ -66,8 +66,8 @@ integration("roster API PostgreSQL integration", () => {
         source: "cover",
       },
     });
-    await seedFromFiles(prisma);
-    const coverCount = await prisma.rosterEntry.count({
+    await seedFromFiles(db);
+    const coverCount = await db.rosterEntry.count({
       where: {
         staffId: "avinash-sarvekar",
         date: new Date("2026-10-30T00:00:00.000Z"),
@@ -121,14 +121,14 @@ integration("roster API PostgreSQL integration", () => {
       payload: { duty: "UPDATED" },
     });
     expect(updateResponse.statusCode).toBe(200);
-    expect((await prisma.rosterEntry.findUnique({ where: { id: entryId } }))?.duty).toBe("UPDATED");
+    expect((await db.rosterEntry.findUnique({ where: { id: entryId } }))?.duty).toBe("UPDATED");
 
     const deleteResponse = await api.inject({
       method: "DELETE",
       url: `/api/rosters/2026-12/entries/${entryId}`,
     });
     expect(deleteResponse.statusCode).toBe(204);
-    expect(await prisma.rosterEntry.findUnique({ where: { id: entryId } })).toBeNull();
+    expect(await db.rosterEntry.findUnique({ where: { id: entryId } })).toBeNull();
   });
 
   it("returns the documented 400 and 404 responses against PostgreSQL", async () => {
