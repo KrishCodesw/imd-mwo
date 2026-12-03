@@ -61,6 +61,7 @@ function toRosterView(month: string, rows: RosterRow[]) {
     date: string;
     location: string;
     entries: Array<{
+      id: string;
       staff_id: string;
       name: string;
       designation: string;
@@ -75,6 +76,7 @@ function toRosterView(month: string, rows: RosterRow[]) {
     const key = date + "::" + row.location;
     const day = days.get(key) ?? { date, location: row.location, entries: [] };
     day.entries.push({
+      id: row.id,
       staff_id: row.staffId,
       name: row.staff.name,
       designation: row.staff.designation,
