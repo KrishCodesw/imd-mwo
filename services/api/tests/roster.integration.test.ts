@@ -7,8 +7,8 @@ import { seedFromFiles } from "../src/seed.js";
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!testDatabaseUrl);
 
-let prisma: PrismaClient;
-let app: ReturnType<typeof buildApp>;
+let prisma: PrismaClient | undefined;
+let app: ReturnType<typeof buildApp> | undefined;
 
 integration("roster API PostgreSQL integration", () => {
   beforeAll(async () => {
@@ -30,7 +30,7 @@ integration("roster API PostgreSQL integration", () => {
     );
 
     prisma = new PrismaClient();
-    await seedFromFiles(prisma);
+    await seedFromFiles(db);
     app = buildApp({ prisma });
     await app.ready();
   }, 120_000);
@@ -41,7 +41,9 @@ integration("roster API PostgreSQL integration", () => {
   });
 
   it("reads seeded rosters by month and staff and preserves same-day cover duties", async () => {
-    const monthResponse = await app.inject({
+    const api = app!;
+    const db = prisma!;
+    const monthResponse = await api.inject({
       method: "GET",
       url: "/api/rosters/2026-10",
     });
@@ -56,7 +58,7 @@ integration("roster API PostgreSQL integration", () => {
 
     expect(avinashCoverEntries.map((entry: { duty: string }) => entry.duty).sort()).toEqual(["M", "N"]);
 
-    const countBeforeReseed = await prisma.rosterEntry.count({
+    const countBeforeReseed = await db.rosterEntry.count({
       where: {
         staffId: "avinash-sarvekar",
         date: new Date("2026-10-30T00:00:00.000Z"),
@@ -76,7 +78,7 @@ integration("roster API PostgreSQL integration", () => {
     expect(countBeforeReseed).toBe(2);
     expect(coverCount).toBe(countBeforeReseed);
 
-    const staffResponse = await app.inject({
+    const staffResponse = await api.inject({
       method: "GET",
       url: "/api/staff/avinash-sarvekar/roster?month=2026-10",
     });
@@ -89,7 +91,9 @@ integration("roster API PostgreSQL integration", () => {
   });
 
   it("persists create, update, and delete operations", async () => {
-    await prisma.rosterEntry.deleteMany({
+    const api = app!;
+    const db = prisma!;
+    await db.rosterEntry.deleteMany({
       where: {
         staffId: "aarti-thakur",
         date: new Date("2026-12-17T00:00:00.000Z"),
@@ -97,7 +101,7 @@ integration("roster API PostgreSQL integration", () => {
       },
     });
 
-    const createResponse = await app.inject({
+    const createResponse = await api.inject({
       method: "POST",
       url: "/api/rosters/2026-12/entries",
       payload: {
@@ -109,9 +113,9 @@ integration("roster API PostgreSQL integration", () => {
     });
     expect(createResponse.statusCode).toBe(201);
     const entryId = createResponse.json().entry.id as string;
-    expect(await prisma.rosterEntry.findUnique({ where: { id: entryId } })).not.toBeNull();
+    expect(await db.rosterEntry.findUnique({ where: { id: entryId } })).not.toBeNull();
 
-    const updateResponse = await app.inject({
+    const updateResponse = await api.inject({
       method: "PATCH",
       url: `/api/rosters/2026-12/entries/${entryId}`,
       payload: { duty: "UPDATED" },
@@ -119,7 +123,7 @@ integration("roster API PostgreSQL integration", () => {
     expect(updateResponse.statusCode).toBe(200);
     expect((await prisma.rosterEntry.findUnique({ where: { id: entryId } }))?.duty).toBe("UPDATED");
 
-    const deleteResponse = await app.inject({
+    const deleteResponse = await api.inject({
       method: "DELETE",
       url: `/api/rosters/2026-12/entries/${entryId}`,
     });
@@ -128,7 +132,8 @@ integration("roster API PostgreSQL integration", () => {
   });
 
   it("returns the documented 400 and 404 responses against PostgreSQL", async () => {
-    const invalidResponse = await app.inject({
+    const api = app!;
+    const invalidResponse = await api.inject({
       method: "GET",
       url: "/api/rosters/2026-13",
     });
@@ -138,7 +143,7 @@ integration("roster API PostgreSQL integration", () => {
       expect.arrayContaining([expect.objectContaining({ path: expect.any(String), message: expect.any(String) })]),
     );
 
-    const missingStaffResponse = await app.inject({
+    const missingStaffResponse = await api.inject({
       method: "GET",
       url: "/api/staff/not-a-real-staff-member/roster?month=2026-10",
     });
