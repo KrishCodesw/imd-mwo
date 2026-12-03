@@ -20,10 +20,10 @@ integration("roster API PostgreSQL integration", () => {
     process.env.DATABASE_URL = testDatabaseUrl;
     const repoRoot = new URL("../../..", import.meta.url);
     const npmCli = process.env.npm_execpath;
-    if (!npmCli) throw new Error("Run integration tests through npm so the migration command can use npm_execpath.");
-    execFileSync(
+    if (!npmCli) throw new Error("Run integration tests through npm so npm_execpath is available.");
+    const runWorkspaceScript = (script: string) => execFileSync(
       process.execPath,
-      [npmCli, "run", "prisma:migrate:deploy", "--workspace", "@imd-mwo/api"],
+      [npmCli, "run", script, "--workspace", "@imd-mwo/api"],
       {
         cwd: repoRoot,
         env: { ...process.env, DATABASE_URL: testDatabaseUrl },
@@ -31,8 +31,11 @@ integration("roster API PostgreSQL integration", () => {
       },
     );
 
+    runWorkspaceScript("prisma:migrate:deploy");
+    runSeed = () => runWorkspaceScript("db:seed");
+    runSeed();
+
     prisma = new PrismaClient();
-    await seedFromFiles(prisma);
     app = buildApp({ prisma });
     await app.ready();
   }, 120_000);
