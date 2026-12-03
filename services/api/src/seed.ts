@@ -27,9 +27,9 @@ function staffId(name: string) {
 }
 
 async function main() {
-  const staff = readSeed<SeedStaff[]>(new URL("../../../seed/staff.json", import.meta.url));
+  const staff = readSeed<SeedStaff[]>(new URL("../../seed/staff.json", import.meta.url));
   const arrangements = readSeed<SeedDutyArrangement[]>(
-    new URL("../../../seed/sample_duty_arrangements.json", import.meta.url),
+    new URL("../../seed/sample_duty_arrangements.json", import.meta.url),
   );
 
   const ids = new Set<string>();
@@ -52,23 +52,24 @@ async function main() {
 
   for (const row of arrangements) {
     if (row.kind === "cancelled") continue;
-    const id = staffId(row.name);
+    const staffIdValue = staffId(row.name);
     const date = new Date(row.date + "T00:00:00.000Z");
-    await prisma.rosterEntry.upsert({
-      where: { staffId_date: { staffId: id, date } },
-      update: {
-        location: row.location,
-        duty: row.duty,
-        source: sourceByKind[row.kind],
-      },
-      create: {
-        staffId: id,
-        date,
-        location: row.location,
-        duty: row.duty,
-        source: sourceByKind[row.kind],
-      },
+    const data = {
+      staffId: staffIdValue,
+      date,
+      location: row.location,
+      duty: row.duty,
+      source: sourceByKind[row.kind],
+    };
+    const existing = await prisma.rosterEntry.findFirst({
+      where: data,
+      select: { id: true },
     });
+    if (existing) {
+      await prisma.rosterEntry.update({ where: { id: existing.id }, data });
+    } else {
+      await prisma.rosterEntry.create({ data });
+    }
   }
 }
 
