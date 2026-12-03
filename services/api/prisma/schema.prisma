@@ -6,3 +6,35 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum RosterEntrySource {
+  roster
+  override
+  cover
+  leave
+}
+
+model Staff {
+  id          String        @id
+  name        String
+  designation String
+  groupName   String        @map("group_name")
+  active      Boolean       @default(true)
+  rosterEntries RosterEntry[]
+
+  @@map("staff")
+}
+
+model RosterEntry {
+  id       String            @id @default(cuid())
+  staffId  String            @map("staff_id")
+  date     DateTime          @db.Date
+  location String
+  duty     String
+  source   RosterEntrySource @default(roster)
+  staff    Staff             @relation(fields: [staffId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([date, location])
+  @@index([staffId, date])
+  @@map("roster_entries")
+}
