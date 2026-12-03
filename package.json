@@ -23,6 +23,7 @@
     "build:solver": "npm run build --workspace @imd-mwo/solver",
     "lint:solver": "npm run lint --workspace @imd-mwo/solver",
     "typecheck:solver": "npm run typecheck --workspace @imd-mwo/solver",
-    "test:solver": "npm run test --workspace @imd-mwo/solver"
+    "test:solver": "npm run test --workspace @imd-mwo/solver",
+    "test:api:integration": "npm run test:integration --workspace @imd-mwo/api"
   }
 }
