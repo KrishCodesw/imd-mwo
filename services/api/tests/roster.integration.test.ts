@@ -47,13 +47,23 @@ integration("roster API PostgreSQL integration", () => {
     });
     expect(monthResponse.statusCode).toBe(200);
 
-    const avinashCoverEntries = monthResponse.json().days
-      .flatMap((day: { entries: Array<{ staff_id: string; date?: string; duty: string; source: string }> }) => day.entries)
+    const october30 = monthResponse.json().days
+      .filter((day: { date: string }) => day.date === "2026-10-30");
+    const avinashCoverEntries = october30
+      .flatMap((day: { entries: Array<{ staff_id: string; duty: string; source: string }> }) => day.entries)
       .filter((entry: { staff_id: string; duty: string; source: string }) =>
         entry.staff_id === "avinash-sarvekar" && entry.source === "cover");
 
     expect(avinashCoverEntries.map((entry: { duty: string }) => entry.duty).sort()).toEqual(["M", "N"]);
 
+    const countBeforeReseed = await prisma.rosterEntry.count({
+      where: {
+        staffId: "avinash-sarvekar",
+        date: new Date("2026-10-30T00:00:00.000Z"),
+        location: "MWO",
+        source: "cover",
+      },
+    });
     await seedFromFiles(prisma);
     const coverCount = await prisma.rosterEntry.count({
       where: {
@@ -63,7 +73,8 @@ integration("roster API PostgreSQL integration", () => {
         source: "cover",
       },
     });
-    expect(coverCount).toBe(2);
+    expect(countBeforeReseed).toBe(2);
+    expect(coverCount).toBe(countBeforeReseed);
 
     const staffResponse = await app.inject({
       method: "GET",
@@ -71,6 +82,7 @@ integration("roster API PostgreSQL integration", () => {
     });
     expect(staffResponse.statusCode).toBe(200);
     const staffEntries = staffResponse.json().days
+      .filter((day: { date: string }) => day.date === "2026-10-30")
       .flatMap((day: { entries: Array<{ id: string; duty: string }> }) => day.entries);
     expect(staffEntries.filter((entry: { duty: string }) => ["M", "N"].includes(entry.duty))).toHaveLength(2);
     expect(staffEntries.every((entry: { id: string }) => Boolean(entry.id))).toBe(true);
