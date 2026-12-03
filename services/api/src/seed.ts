@@ -27,9 +27,9 @@ function staffId(name: string) {
 }
 
 async function main() {
-  const staff = readSeed<SeedStaff[]>(new URL("../../seed/staff.json", import.meta.url));
+  const staff = readSeed<SeedStaff[]>(new URL("../../../seed/staff.json", import.meta.url));
   const arrangements = readSeed<SeedDutyArrangement[]>(
-    new URL("../../seed/sample_duty_arrangements.json", import.meta.url),
+    new URL("../../../seed/sample_duty_arrangements.json", import.meta.url),
   );
 
   const ids = new Set<string>();
