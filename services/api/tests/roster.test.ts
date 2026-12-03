@@ -86,6 +86,19 @@ describe("roster API", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe("VALIDATION_ERROR");
+    expect(response.json().error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: expect.any(String), message: expect.any(String) })]),
+    );
+  });
+
+  it("delegates non-validation errors to Fastify's default handler", async () => {
+    const prisma = makePrisma();
+    vi.mocked(prisma.rosterEntry.findMany).mockRejectedValueOnce(new Error("database unavailable"));
+    app = buildApp({ prisma });
+
+    const response = await app.inject({ method: "GET", url: "/api/rosters/2026-11" });
+
+    expect(response.statusCode).toBe(500);
   });
 
   it("rejects an entry outside the requested month", async () => {
