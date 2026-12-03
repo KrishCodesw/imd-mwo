@@ -68,6 +68,7 @@ describe("roster API", () => {
       date: "2026-11-12",
       location: "MWO",
       entries: [{
+        id: "entry-1",
         staff_id: "aarti-thakur",
         name: "Aarti Thakur",
         designation: "Meteorologist-A",
