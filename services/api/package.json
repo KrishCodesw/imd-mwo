@@ -12,10 +12,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "prisma:generate": "prisma generate",
-    "prisma:validate": "node --env-file=../../.env ../../node_modules/prisma/build/index.js validate",
-    "prisma:migrate:dev": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate dev",
-    "prisma:migrate:deploy": "node --env-file=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
-    "db:seed": "node --env-file=../../.env --import=tsx src/seed.ts",
+    "prisma:validate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js validate",
+    "prisma:migrate:dev": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev",
+    "prisma:migrate:deploy": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "db:seed": "node --env-file-if-exists=../../.env --import=tsx src/seed.ts",
     "test:integration": "vitest run tests/roster.integration.test.ts"
   },
   "dependencies": {
