@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "month must use YYYY-MM");
@@ -13,7 +13,7 @@ const monthParamsSchema = z.object({ month: monthSchema });
 const staffParamsSchema = z.object({ staffId: z.string().min(1) });
 const staffRosterQuerySchema = z.object({ month: monthSchema });
 const createEntrySchema = z.object({
-  staff_id: z.string().min(1),
+  staff_id: z.string().trim().min(1),
   date: isoDateSchema,
   location: z.enum(["MWO", "Juhu"]),
   duty: z.string().trim().min(1).max(32),
@@ -23,19 +23,7 @@ const updateEntrySchema = z.object({
   location: z.enum(["MWO", "Juhu"]).optional(),
 }).strict();
 
-type RosterRow = {
-  date: Date;
-  location: string;
-  duty: string;
-  source: string;
-  staffId: string;
-  staff: {
-    id: string;
-    name: string;
-    designation: string;
-    groupName: string;
-  };
-};
+type RosterRow = Prisma.RosterEntryGetPayload<{ include: { staff: true } }>;
 
 function sendValidationError(reply: FastifyReply, issues: z.ZodIssue[]) {
   return reply.code(400).send({
@@ -48,6 +36,10 @@ function sendValidationError(reply: FastifyReply, issues: z.ZodIssue[]) {
       })),
     },
   });
+}
+
+function sendNotFound(reply: FastifyReply, code: string, message: string) {
+  return reply.code(404).send({ error: { code, message } });
 }
 
 function monthBounds(month: string) {
@@ -106,6 +98,7 @@ function toRosterView(month: string, rows: RosterRow[]) {
 
 function entryResponse(row: RosterRow) {
   return {
+    id: row.id,
     staff_id: row.staffId,
     date: dateKey(row.date),
     location: row.location,
@@ -117,11 +110,20 @@ function entryResponse(row: RosterRow) {
   };
 }
 
+function isRecordNotFound(error: unknown) {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
+}
+
 export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient) {
   app.get("/api/rosters/:month", {
     schema: {
       tags: ["Roster"],
       summary: "Get the roster for a month",
+      params: {
+        type: "object",
+        required: ["month"],
+        properties: { month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } },
+      },
     },
   }, async (request, reply) => {
     const params = monthParamsSchema.safeParse(request.params);
@@ -133,13 +135,23 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
       include: { staff: true },
       orderBy: [{ date: "asc" }, { location: "asc" }, { staffId: "asc" }],
     });
-    return toRosterView(params.data.month, rows as RosterRow[]);
+    return toRosterView(params.data.month, rows);
   });
 
   app.get("/api/staff/:staffId/roster", {
     schema: {
       tags: ["Roster"],
       summary: "Get one staff member's roster for a month",
+      params: {
+        type: "object",
+        required: ["staffId"],
+        properties: { staffId: { type: "string", minLength: 1 } },
+      },
+      querystring: {
+        type: "object",
+        required: ["month"],
+        properties: { month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } },
+      },
     },
   }, async (request, reply) => {
     const params = staffParamsSchema.safeParse(request.params);
@@ -148,11 +160,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
     if (!query.success) return sendValidationError(reply, query.error.issues);
 
     const staff = await prisma.staff.findUnique({ where: { id: params.data.staffId } });
-    if (!staff) {
-      return reply.code(404).send({
-        error: { code: "STAFF_NOT_FOUND", message: "The staff member does not exist." },
-      });
-    }
+    if (!staff) return sendNotFound(reply, "STAFF_NOT_FOUND", "The staff member does not exist.");
 
     const bounds = monthBounds(query.data.month);
     const rows = await prisma.rosterEntry.findMany({
@@ -163,13 +171,18 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
       include: { staff: true },
       orderBy: [{ date: "asc" }, { location: "asc" }],
     });
-    return toRosterView(query.data.month, rows as RosterRow[]);
+    return toRosterView(query.data.month, rows);
   });
 
   app.post("/api/rosters/:month/entries", {
     schema: {
       tags: ["Roster"],
       summary: "Add an admin roster override",
+      params: {
+        type: "object",
+        required: ["month"],
+        properties: { month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } },
+      },
       body: {
         type: "object",
         additionalProperties: false,
@@ -194,11 +207,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
     }
 
     const staff = await prisma.staff.findUnique({ where: { id: body.data.staff_id } });
-    if (!staff) {
-      return reply.code(404).send({
-        error: { code: "STAFF_NOT_FOUND", message: "The staff member does not exist." },
-      });
-    }
+    if (!staff) return sendNotFound(reply, "STAFF_NOT_FOUND", "The staff member does not exist.");
 
     const row = await prisma.rosterEntry.create({
       data: {
@@ -210,13 +219,21 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
       },
       include: { staff: true },
     });
-    return reply.code(201).send({ entry: entryResponse(row as RosterRow) });
+    return reply.code(201).send({ entry: entryResponse(row) });
   });
 
-  app.patch("/api/rosters/:month/entries/:staffId/:date", {
+  app.patch("/api/rosters/:month/entries/:entryId", {
     schema: {
       tags: ["Roster"],
       summary: "Update an admin roster override",
+      params: {
+        type: "object",
+        required: ["month", "entryId"],
+        properties: {
+          month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          entryId: { type: "string", minLength: 1 },
+        },
+      },
       body: {
         type: "object",
         additionalProperties: false,
@@ -228,59 +245,59 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
       },
     },
   }, async (request, reply) => {
-    const params = z.object({
-      month: monthSchema,
-      staffId: z.string().min(1),
-      date: isoDateSchema,
-    }).safeParse(request.params);
+    const params = z.object({ month: monthSchema, entryId: z.string().min(1) }).safeParse(request.params);
     if (!params.success) return sendValidationError(reply, params.error.issues);
     const body = updateEntrySchema.safeParse(request.body);
     if (!body.success) return sendValidationError(reply, body.error.issues);
-    if (params.data.date.slice(0, 7) !== params.data.month) {
-      return reply.code(400).send({
-        error: { code: "DATE_OUTSIDE_MONTH", message: "The entry date must be inside the requested month." },
-      });
-    }
 
-    const row = await prisma.rosterEntry.update({
-      where: {
-        staffId_date: {
-          staffId: params.data.staffId,
-          date: new Date(params.data.date + "T00:00:00.000Z"),
-        },
-      },
-      data: { ...body.data, source: "override" },
-      include: { staff: true },
+    const bounds = monthBounds(params.data.month);
+    const existing = await prisma.rosterEntry.findFirst({
+      where: { id: params.data.entryId, date: { gte: bounds.start, lt: bounds.end } },
     });
-    return { entry: entryResponse(row as RosterRow) };
+    if (!existing) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+
+    try {
+      const row = await prisma.rosterEntry.update({
+        where: { id: params.data.entryId },
+        data: { ...body.data, source: "override" },
+        include: { staff: true },
+      });
+      return { entry: entryResponse(row) };
+    } catch (error) {
+      if (isRecordNotFound(error)) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+      throw error;
+    }
   });
 
-  app.delete("/api/rosters/:month/entries/:staffId/:date", {
+  app.delete("/api/rosters/:month/entries/:entryId", {
     schema: {
       tags: ["Roster"],
       summary: "Remove a roster entry",
-    },
-  }, async (request, reply) => {
-    const params = z.object({
-      month: monthSchema,
-      staffId: z.string().min(1),
-      date: isoDateSchema,
-    }).safeParse(request.params);
-    if (!params.success) return sendValidationError(reply, params.error.issues);
-    if (params.data.date.slice(0, 7) !== params.data.month) {
-      return reply.code(400).send({
-        error: { code: "DATE_OUTSIDE_MONTH", message: "The entry date must be inside the requested month." },
-      });
-    }
-
-    await prisma.rosterEntry.delete({
-      where: {
-        staffId_date: {
-          staffId: params.data.staffId,
-          date: new Date(params.data.date + "T00:00:00.000Z"),
+      params: {
+        type: "object",
+        required: ["month", "entryId"],
+        properties: {
+          month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
+          entryId: { type: "string", minLength: 1 },
         },
       },
+    },
+  }, async (request, reply) => {
+    const params = z.object({ month: monthSchema, entryId: z.string().min(1) }).safeParse(request.params);
+    if (!params.success) return sendValidationError(reply, params.error.issues);
+
+    const bounds = monthBounds(params.data.month);
+    const existing = await prisma.rosterEntry.findFirst({
+      where: { id: params.data.entryId, date: { gte: bounds.start, lt: bounds.end } },
     });
-    return reply.code(204).send();
+    if (!existing) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+
+    try {
+      await prisma.rosterEntry.delete({ where: { id: params.data.entryId } });
+      return reply.code(204).send();
+    } catch (error) {
+      if (isRecordNotFound(error)) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+      throw error;
+    }
   });
 }
