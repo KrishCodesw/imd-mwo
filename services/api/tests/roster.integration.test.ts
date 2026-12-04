@@ -1,0 +1,158 @@
+import { execFileSync } from "node:child_process";
+import { describe, it, beforeAll, afterAll, expect } from "vitest";
+import { PrismaClient } from "@prisma/client";
+import { buildApp } from "../src/app.js";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const integration = describe.skipIf(!testDatabaseUrl);
+
+let prisma: PrismaClient | undefined;
+let app: ReturnType<typeof buildApp> | undefined;
+let runSeed: (() => void) | undefined;
+
+integration("roster API PostgreSQL integration", () => {
+  beforeAll(async () => {
+    const databaseName = new URL(testDatabaseUrl!).pathname.slice(1);
+    if (!/(^|[_-])test($|[_-])/i.test(databaseName)) {
+      throw new Error("TEST_DATABASE_URL must use a database name that contains a separate 'test' segment.");
+    }
+
+    process.env.DATABASE_URL = testDatabaseUrl;
+    const repoRoot = new URL("../../..", import.meta.url);
+    const npmCli = process.env.npm_execpath;
+    if (!npmCli) throw new Error("Run integration tests through npm so npm_execpath is available.");
+    const runWorkspaceScript = (script: string) => execFileSync(
+      process.execPath,
+      [npmCli, "run", script, "--workspace", "@imd-mwo/api"],
+      {
+        cwd: repoRoot,
+        env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+        stdio: "inherit",
+      },
+    );
+
+    runWorkspaceScript("prisma:migrate:deploy");
+    runSeed = () => runWorkspaceScript("db:seed");
+    runSeed();
+
+    prisma = new PrismaClient();
+    app = buildApp({ prisma });
+    await app.ready();
+  }, 120_000);
+
+  afterAll(async () => {
+    await app?.close();
+    await prisma?.$disconnect();
+  });
+
+  it("reads seeded rosters by month and staff and preserves same-day cover duties", async () => {
+    const api = app!;
+    const db = prisma!;
+    const monthResponse = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10",
+    });
+    expect(monthResponse.statusCode).toBe(200);
+
+    const october30 = monthResponse.json().days
+      .filter((day: { date: string }) => day.date === "2026-10-30");
+    const avinashCoverEntries = october30
+      .flatMap((day: { entries: Array<{ staff_id: string; duty: string; source: string }> }) => day.entries)
+      .filter((entry: { staff_id: string; duty: string; source: string }) =>
+        entry.staff_id === "avinash-sarvekar" && entry.source === "cover");
+
+    expect(avinashCoverEntries.map((entry: { duty: string }) => entry.duty).sort()).toEqual(["M", "N"]);
+
+    const countBeforeReseed = await db.rosterEntry.count({
+      where: {
+        staffId: "avinash-sarvekar",
+        date: new Date("2026-10-30T00:00:00.000Z"),
+        location: "MWO",
+        source: "cover",
+      },
+    });
+    runSeed!();
+    const coverCount = await db.rosterEntry.count({
+      where: {
+        staffId: "avinash-sarvekar",
+        date: new Date("2026-10-30T00:00:00.000Z"),
+        location: "MWO",
+        source: "cover",
+      },
+    });
+    expect(countBeforeReseed).toBe(2);
+    expect(coverCount).toBe(countBeforeReseed);
+
+    const staffResponse = await api.inject({
+      method: "GET",
+      url: "/api/staff/avinash-sarvekar/roster?month=2026-10",
+    });
+    expect(staffResponse.statusCode).toBe(200);
+    const staffEntries = staffResponse.json().days
+      .filter((day: { date: string }) => day.date === "2026-10-30")
+      .flatMap((day: { entries: Array<{ id: string; duty: string }> }) => day.entries);
+    expect(staffEntries.filter((entry: { duty: string }) => ["M", "N"].includes(entry.duty))).toHaveLength(2);
+    expect(staffEntries.every((entry: { id: string }) => Boolean(entry.id))).toBe(true);
+  });
+
+  it("persists create, update, and delete operations", async () => {
+    const api = app!;
+    const db = prisma!;
+    await db.rosterEntry.deleteMany({
+      where: {
+        staffId: "aarti-thakur",
+        date: new Date("2026-12-17T00:00:00.000Z"),
+        duty: { in: ["TEST", "UPDATED"] },
+      },
+    });
+
+    const createResponse = await api.inject({
+      method: "POST",
+      url: "/api/rosters/2026-12/entries",
+      payload: {
+        staff_id: "aarti-thakur",
+        date: "2026-12-17",
+        location: "Juhu",
+        duty: "TEST",
+      },
+    });
+    expect(createResponse.statusCode).toBe(201);
+    const entryId = createResponse.json().entry.id as string;
+    expect(await db.rosterEntry.findUnique({ where: { id: entryId } })).not.toBeNull();
+
+    const updateResponse = await api.inject({
+      method: "PATCH",
+      url: `/api/rosters/2026-12/entries/${entryId}`,
+      payload: { duty: "UPDATED" },
+    });
+    expect(updateResponse.statusCode).toBe(200);
+    expect((await db.rosterEntry.findUnique({ where: { id: entryId } }))?.duty).toBe("UPDATED");
+
+    const deleteResponse = await api.inject({
+      method: "DELETE",
+      url: `/api/rosters/2026-12/entries/${entryId}`,
+    });
+    expect(deleteResponse.statusCode).toBe(204);
+    expect(await db.rosterEntry.findUnique({ where: { id: entryId } })).toBeNull();
+  });
+
+  it("returns the documented 400 and 404 responses against PostgreSQL", async () => {
+    const api = app!;
+    const invalidResponse = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-13",
+    });
+    expect(invalidResponse.statusCode).toBe(400);
+    expect(invalidResponse.json().error.code).toBe("VALIDATION_ERROR");
+    expect(invalidResponse.json().error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: expect.any(String), message: expect.any(String) })]),
+    );
+
+    const missingStaffResponse = await api.inject({
+      method: "GET",
+      url: "/api/staff/not-a-real-staff-member/roster?month=2026-10",
+    });
+    expect(missingStaffResponse.statusCode).toBe(404);
+    expect(missingStaffResponse.json().error.code).toBe("STAFF_NOT_FOUND");
+  });
+});
