@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MWO Duty Roster",
+  title: {
+    default: "MWO Duty Roster",
+    template: "%s | MWO Duty Roster",
+  },
   description: "Duty roster management for MWO Mumbai.",
 };
 
