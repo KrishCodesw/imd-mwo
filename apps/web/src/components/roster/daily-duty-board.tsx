@@ -1,60 +1,67 @@
-import { SHIFT_LABELS } from "@/lib/roster/duties";
-import type { DailyDutyGroups, MockBatch, ShiftCode } from "@/types/roster";
+"use client";
+
+import type { RosterEntryView } from "@/lib/roster/adapter";
 
 type DailyDutyBoardProps = {
-  batch: MockBatch;
   dateLabel: string;
-  groups: DailyDutyGroups;
+  locations: Array<{
+    location: string;
+    entries: RosterEntryView[];
+  }>;
 };
 
-const SHIFTS: ShiftCode[] = ["M", "E", "N"];
-
 export function DailyDutyBoard({
-  batch,
   dateLabel,
-  groups,
+  locations,
 }: DailyDutyBoardProps) {
   return (
     <div
       className="duty-board"
       role="region"
-      aria-label={`Duty display for ${batch.label} on ${dateLabel}`}
+      aria-label={`Duty display on ${dateLabel}`}
     >
       <div className="duty-board-grid">
-        {SHIFTS.map((shift) => {
-          const officials = groups[shift];
-          const headingId = `duty-column-${shift}`;
+        {locations.length === 0 ? (
+          <p className="duty-empty">No duty entries for {dateLabel}.</p>
+        ) : (
+          locations.map((locationGroup) => {
+            const headingId = `duty-column-${locationGroup.location}`;
+            return (
+              <section
+                className={`duty-column duty-column--${locationGroup.location
+                  .toLowerCase()}`}
+                key={locationGroup.location}
+                aria-labelledby={headingId}
+              >
+                <header className="duty-column-header">
+                  <span className="duty-column-code" id={headingId}>
+                    {locationGroup.location}
+                  </span>
+                  <span className="duty-column-label">Duty</span>
+                </header>
 
-          return (
-            <section
-              className={`duty-column duty-column--${shift.toLowerCase()}`}
-              key={shift}
-              aria-labelledby={headingId}
-            >
-              <header className="duty-column-header">
-                <span className="duty-column-code" id={headingId}>
-                  {batch.number}-{shift}
-                </span>
-                <span className="duty-column-label">{SHIFT_LABELS[shift]}</span>
-              </header>
+                <ol className="duty-list">
+                  {locationGroup.entries.map((entry) => (
+                    <li className="duty-official" key={entry.entryId}>
+                      <span className="duty-official-name">{entry.name}</span>
+                      <span className="duty-official-designation">
+                        {entry.designation}
+                      </span>
+                      <span className="duty-official-duty">{entry.duty}</span>
+                      <span className="duty-official-source">
+                        [{entry.source}]
+                      </span>
+                    </li>
+                  ))}
+                </ol>
 
-              <ol className="duty-list">
-                {officials.map((official) => (
-                  <li className="duty-official" key={official.id}>
-                    <span className="duty-official-name">{official.name}</span>
-                    <span className="duty-official-designation">
-                      {official.designation}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              {officials.length === 0 ? (
-                <p className="duty-empty">No officials assigned.</p>
-              ) : null}
-            </section>
-          );
-        })}
+                {locationGroup.entries.length === 0 ? (
+                  <p className="duty-empty">No officials assigned.</p>
+                ) : null}
+              </section>
+            );
+          })
+        )}
       </div>
     </div>
   );

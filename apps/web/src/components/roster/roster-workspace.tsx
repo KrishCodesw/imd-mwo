@@ -1,15 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DailyDutyBoard } from "@/components/roster/daily-duty-board";
-import { BatchRosterGrid } from "@/components/roster/batch-roster-grid";
+import { MonthlyRosterGrid } from "@/components/roster/monthly-roster-grid";
 import { MonthYearPicker } from "@/components/roster/month-year-picker";
-import { DEFAULT_BATCH_ID, MOCK_BATCHES } from "@/data/mock-batches";
-import { MOCK_OFFICIALS } from "@/data/mock-officials";
-import {
-  buildDailyDutyGroups,
-  buildMockMonthRoster,
-} from "@/data/mock-roster";
 import {
   MONTH_LABELS,
   clampDateToMonth,
@@ -19,16 +13,27 @@ import {
   shiftDate,
   toIsoDate,
 } from "@/lib/roster/calendar";
+import {
+  adaptMonthlyRoster,
+  getEntriesForDate,
+  type MonthlyRosterView,
+} from "@/lib/roster/adapter";
+import {
+  createAbortController,
+  fetchMonthlyRoster,
+  RosterApiError,
+} from "@/lib/api/client";
 
 type RosterWorkspaceProps = {
   initialDate: string;
 };
 
+type ViewStatus = "idle" | "loading" | "error";
+
 const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
 
 export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const initialParts = parseIsoDate(initialDate);
-  const [selectedBatchId, setSelectedBatchId] = useState(DEFAULT_BATCH_ID);
   const [selectedDate, setSelectedDate] = useState(() =>
     initialParts
       ? toIsoDate(initialParts.year, initialParts.monthIndex, initialParts.day)
@@ -39,43 +44,93 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         ),
   );
 
+  const [month, setMonth] = useState(() =>
+    initialParts
+      ? toIsoDate(initialParts.year, initialParts.monthIndex, 1).slice(0, 7)
+      : toIsoDate(FALLBACK_PARTS.year, FALLBACK_PARTS.monthIndex, 1).slice(0, 7),
+  );
+
+  const [view, setView] = useState<MonthlyRosterView | null>(null);
+  const [status, setStatus] = useState<ViewStatus>("loading");
+  const [error, setError] = useState<RosterApiError | null>(null);
+
+  const abortRef = useRef<ReturnType<typeof createAbortController> | null>(null);
+
   const selectedParts = parseIsoDate(selectedDate) ?? FALLBACK_PARTS;
-  const selectedBatch =
-    MOCK_BATCHES.find((batch) => batch.id === selectedBatchId) ??
-    MOCK_BATCHES[0];
   const monthLabel = `${MONTH_LABELS[selectedParts.monthIndex]} ${selectedParts.year}`;
   const dateLabel = formatLongDate(selectedDate);
-
-  const batchOfficials = useMemo(
-    () =>
-      MOCK_OFFICIALS.filter(
-        (official) => official.batchId === selectedBatchId,
-      ),
-    [selectedBatchId],
-  );
-
-  const monthRoster = useMemo(
-    () =>
-      buildMockMonthRoster(
-        selectedBatchId,
-        selectedParts.year,
-        selectedParts.monthIndex,
-      ),
-    [selectedBatchId, selectedParts.year, selectedParts.monthIndex],
-  );
-
   const calendarDays = useMemo(
     () => getCalendarDays(selectedParts.year, selectedParts.monthIndex),
     [selectedParts.year, selectedParts.monthIndex],
   );
 
-  const dailyGroups = useMemo(
-    () => buildDailyDutyGroups(monthRoster, selectedDate, selectedBatchId),
-    [monthRoster, selectedDate, selectedBatchId],
+  const locationsForDate = useMemo(() => {
+    if (!view) return [];
+    return getEntriesForDate(view, selectedDate);
+  }, [view, selectedDate]);
+
+  const abortPrevious = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, []);
+
+  const fetchRoster = useCallback(
+    (nextMonth: string, signal: AbortSignal) => {
+      return fetchMonthlyRoster(nextMonth, signal).then((roster) => {
+        if (signal.aborted) return;
+        setView(adaptMonthlyRoster(roster));
+        setStatus("idle");
+      });
+    },
+    [],
   );
 
+  const retry = useCallback(() => {
+    const controller = createAbortController();
+    abortRef.current = controller;
+    setStatus("loading");
+    setError(null);
+    fetchRoster(month, controller.signal).catch((err) => {
+      if (controller.signal.aborted) return;
+      handleApiError(err);
+    });
+  }, [month, fetchRoster]);
+
+  function handleApiError(err: unknown): void {
+    let apiError: RosterApiError;
+    if (err instanceof RosterApiError) {
+      apiError = err;
+    } else {
+      apiError = new RosterApiError(String(err ?? "Unknown error"), {
+        code: "NETWORK_ERROR",
+        status: 0,
+      });
+    }
+    setError(apiError);
+    setStatus("error");
+  }
+
+  useEffect(() => {
+    abortPrevious();
+    const controller = createAbortController();
+    abortRef.current = controller;
+
+    fetchRoster(month, controller.signal).catch((err) => {
+      if (controller.signal.aborted) return;
+      handleApiError(err);
+    });
+
+    return () => {
+      controller.abort();
+    };
+  }, [month, fetchRoster, abortPrevious]);
+
   function handleMonthChange(year: number, monthIndex: number) {
+    const nextMonth = toIsoDate(year, monthIndex, 1).slice(0, 7);
+    setMonth(nextMonth);
     setSelectedDate((current) => clampDateToMonth(current, year, monthIndex));
+    setStatus("loading");
+    setError(null);
   }
 
   function handleDateChange(value: string) {
@@ -88,14 +143,82 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     setSelectedDate((current) => shiftDate(current, amount));
   }
 
+  if (status === "error") {
+    return (
+      <>
+        <header className="page-heading">
+          <p className="eyebrow">ADMIN · DUTY ROSTER</p>
+          <h1>Duty roster</h1>
+          <p className="page-heading-copy">
+            Review the monthly roster and the date-wise duty arrangement.
+          </p>
+        </header>
+        <section className="workspace-section" aria-labelledby="roster-error-heading">
+          <div className="section-heading">
+            <div>
+              <p className="section-eyebrow">Roster</p>
+              <h2 id="roster-error-heading">Unable to load roster</h2>
+            </div>
+          </div>
+          <div className="section-body">
+            <p className="error-message">
+              {error?.message ?? "Failed to load the roster."}
+              {error?.details && error?.details.length > 0 ? (
+                <>
+                  <br />
+                  {error?.details.map((detail, index) => (
+                    <span key={index}>
+                      {` ${detail.path}: ${detail.message}`}
+                    </span>
+                  ))}
+                </>
+              ) : null}
+            </p>
+            <button type="button" className="primary-button" onClick={retry}>
+              Retry
+            </button>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  if (status === "loading" || !view) {
+    return (
+      <>
+        <header className="page-heading">
+          <p className="eyebrow">ADMIN · DUTY ROSTER</p>
+          <h1>Duty roster</h1>
+          <p className="page-heading-copy">
+            Review the monthly roster and the date-wise duty arrangement.
+          </p>
+        </header>
+        <section className="workspace-section" aria-labelledby="roster-loading-heading">
+          <div className="section-heading">
+            <div>
+              <p className="section-eyebrow">Roster</p>
+              <h2 id="roster-loading-heading">Loading roster</h2>
+            </div>
+          </div>
+          <div className="section-body">
+            <p className="loading-message">
+              Loading roster for {monthLabel}…
+            </p>
+          </div>
+        </section>
+      </>
+    );
+  }
+
+  const isEmpty = view.days.length === 0;
+
   return (
     <>
       <header className="page-heading">
         <p className="eyebrow">ADMIN · DUTY ROSTER</p>
         <h1>Duty roster</h1>
         <p className="page-heading-copy">
-          Review the batch-wise monthly roster and the date-wise M, E and N
-          duty arrangement.
+          Review the monthly roster and the date-wise duty arrangement.
         </p>
       </header>
 
@@ -106,55 +229,42 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">Section A</p>
-            <h2 id="monthly-roster-heading">
-              Batch-wise monthly duty roster
-            </h2>
+            <h2 id="monthly-roster-heading">Monthly duty roster</h2>
             <p className="section-copy">
-              Officials are rows and calendar dates are columns. Scroll
-              horizontally to view the full month.
+              Staff are rows and calendar dates are columns. Each cell shows the
+              duty code(s) recorded for that staff member on that date.
             </p>
           </div>
           <div className="section-context" aria-label="Current roster view">
-            <span>{selectedBatch.label}</span>
             <span>{monthLabel}</span>
           </div>
         </div>
 
         <div className="section-body">
           <div className="roster-toolbar">
-            <div className="control-field">
-              <label htmlFor="batch-select">Batch</label>
-              <select
-                id="batch-select"
-                value={selectedBatchId}
-                onChange={(event) => setSelectedBatchId(event.target.value)}
-              >
-                {MOCK_BATCHES.map((batch) => (
-                  <option key={batch.id} value={batch.id}>
-                    {batch.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <MonthYearPicker
               year={selectedParts.year}
               monthIndex={selectedParts.monthIndex}
               onChange={handleMonthChange}
             />
-
             <p className="toolbar-note">
-              {batchOfficials.length} officials · {calendarDays.length} days
+              {view.staff.length} staff members · {calendarDays.length} days
             </p>
           </div>
 
-          <BatchRosterGrid
-            batch={selectedBatch}
-            monthLabel={monthLabel}
-            officials={batchOfficials}
-            days={calendarDays}
-            roster={monthRoster}
-          />
+          {isEmpty ? (
+            <p className="empty-state">
+              No roster entries found for {monthLabel}.
+            </p>
+          ) : (
+            <MonthlyRosterGrid
+              monthLabel={monthLabel}
+              staff={view.staff}
+
+              days={calendarDays}
+              view={view}
+            />
+          )}
         </div>
       </section>
 
@@ -167,12 +277,10 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
             <p className="section-eyebrow">Section B</p>
             <h2 id="daily-duty-heading">Date-wise duty display</h2>
             <p className="section-copy">
-              Officials assigned to M, E and N for the selected date. Only
-              these three duty codes are listed below.
+              Duty entries recorded for the selected date, grouped by location.
             </p>
           </div>
           <div className="section-context" aria-label="Current daily view">
-            <span>{selectedBatch.label}</span>
             <span>{dateLabel}</span>
           </div>
         </div>
@@ -211,15 +319,10 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
             <p className="daily-context" aria-live="polite">
               <strong>{dateLabel}</strong>
-              <span>{selectedBatch.label}</span>
             </p>
           </div>
 
-          <DailyDutyBoard
-            batch={selectedBatch}
-            dateLabel={dateLabel}
-            groups={dailyGroups}
-          />
+          <DailyDutyBoard dateLabel={dateLabel} locations={locationsForDate} />
         </div>
       </section>
     </>

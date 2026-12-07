@@ -2,7 +2,7 @@
 # Track A, Phase 0: "Rules discovery: admin questions, docs/rules.md, assumptions, schema draft".
 # Creates a branch, writes the admin question list, a database schema draft and assumptions,
 # commits, pushes and opens a pull request.
-#
+# 
 # Run from the root of the repo, with a clean working tree. Needs git and gh (gh auth login).
 # Usage: bash phase0-track-a.sh [reviewer-github-handle]      (default reviewer: devdotyash)
 set -euo pipefail
