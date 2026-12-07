@@ -180,9 +180,8 @@ Quit Docker Desktop completely, then run this script again. If Docker is wedged:
   log "Docker is ready."
 }
 
-# Kill a process and its children by pid. Only safe on Unix: on Windows the pid
-# Bash reports for a background job is an MSYS id, not a Windows pid, so passing
-# it to taskkill could kill an unrelated process. Use kill_port there instead.
+# Kill a process and its children by pid. Only safe on Unix: Git Bash reports
+# an MSYS id for a background job, not a Windows pid, so use kill_win_tree there.
 kill_tree() {
   local pid="$1"
   pkill -TERM -P "$pid" 2>/dev/null || true
@@ -190,6 +189,64 @@ kill_tree() {
   sleep 1
   pkill -KILL -P "$pid" 2>/dev/null || true
   kill -KILL "$pid" 2>/dev/null || true
+}
+
+# Git Bash's ps reports the Windows pid in the WINPID column; that is the id
+# taskkill and Task Manager use. $! is only an MSYS id.
+winpid_of() {
+  local pid="$1"
+  [ "$IS_WINDOWS" = 1 ] || {
+    printf '%s' "$pid"
+    return 0
+  }
+  ps -p "$pid" 2>/dev/null | awk 'NR == 2 { print $4 }' | tr -d '[:space:]'
+}
+
+# Kill a recorded Windows pid and its process tree. The pid is checked first:
+# old pid files held MSYS ids and Windows reuses pids, so an unchecked taskkill
+# could hit an unrelated process.
+kill_win_tree() {
+  local winpid="$1"
+  local taskkill="/c/Windows/System32/taskkill.exe"
+  local powershell="/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+
+  [ -x "$taskkill" ] && [ -n "$winpid" ] || return 1
+  if [ -x "$powershell" ]; then
+    "$powershell" -NoProfile -Command "
+      \$p = Get-CimInstance Win32_Process -Filter 'ProcessId=$winpid' -ErrorAction SilentlyContinue
+      if (-not \$p -or \$p.CommandLine -notmatch 'dev:(api|web)|tsx|next|server\.ts') { exit 1 }
+    " >/dev/null 2>&1 || return 1
+  fi
+  "$taskkill" //PID "$winpid" //T //F >/dev/null 2>&1
+}
+
+# Kill every node process that belongs to this project's dev servers. Returns 0
+# if anything was killed. Older versions of this script only killed the process
+# holding port 3000/4000; tsx and next then respawned it, so watches piled up.
+kill_win_dev_processes() {
+  local powershell="/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+  local taskkill="/c/Windows/System32/taskkill.exe"
+  local pids pid
+
+  [ -x "$powershell" ] && [ -x "$taskkill" ] || return 1
+  pids="$("$powershell" -NoProfile -Command '
+    Get-CimInstance Win32_Process -Filter "Name = '\''node.exe'\''" |
+      Where-Object {
+        $_.CommandLine -and (
+          $_.CommandLine -match "npm-cli\.js.*run dev:(api|web)" -or
+          $_.CommandLine -match "npm-cli\.js.*run dev --workspace @imd-mwo/(api|web)" -or
+          $_.CommandLine -match "tsx.*watch.*src[\\/]server\.ts" -or
+          $_.CommandLine -match "next.*\bdev\b"
+        )
+      } |
+      ForEach-Object { $_.ProcessId }
+  ' 2>/dev/null | tr -d '\r' | sort -u)"
+
+  [ -n "$pids" ] || return 1
+  for pid in $pids; do
+    "$taskkill" //PID "$pid" //T //F >/dev/null 2>&1 || true
+  done
+  return 0
 }
 
 # Kill whatever listens on a port. Returns 0 if something was found.
@@ -234,9 +291,11 @@ start_app() {
   mkdir -p "$LOG_DIR" "$PID_DIR"
   nohup npm run "$script" >"$LOG_DIR/$name.log" 2>&1 &
   local pid=$!
-  echo "$pid" >"$PID_DIR/$name.pid"
+  local winpid
+  winpid="$(winpid_of "$pid")"
+  echo "${winpid:-$pid}" >"$PID_DIR/$name.pid"
   disown 2>/dev/null || true
-  log "Started $name (pid $pid), log: .dev/logs/$name.log"
+  log "Started $name (pid ${winpid:-$pid}), log: .dev/logs/$name.log"
 }
 
 wait_for_app() {
@@ -263,9 +322,12 @@ stop_app() {
   if [ -f "$pidfile" ]; then
     local pid
     pid="$(cat "$pidfile")"
-    # Windows pids from Bash are MSYS ids; kill_port below is the real handle.
-    if [ "$IS_WINDOWS" = 0 ] && [ -n "$pid" ]; then
-      kill_tree "$pid"
+    if [ -n "$pid" ]; then
+      if [ "$IS_WINDOWS" = 1 ]; then
+        kill_win_tree "$pid" || true
+      else
+        kill_tree "$pid"
+      fi
     fi
     rm -f "$pidfile"
   fi
@@ -282,6 +344,60 @@ stop_app() {
   else
     warn "$name is still responding at $url and no process was found to stop. Stop it manually."
   fi
+}
+
+# Prisma's query engine DLL is loaded and locked by the API process. On Windows
+# npm install and prisma generate then fail with EPERM/EBUSY while the API is
+# running, so a second run of this script has to stop the servers first.
+stop_dev_servers() {
+  if [ "$IS_WINDOWS" = 1 ] && kill_win_dev_processes; then
+    rm -f "$PID_DIR/web.pid" "$PID_DIR/api.pid"
+    # taskkill returns before Windows has released the engine file and ports.
+    sleep 2
+    kill_port 3000 >/dev/null 2>&1 || true
+    kill_port 4000 >/dev/null 2>&1 || true
+    log "Stopped dev servers."
+    return 0
+  fi
+  stop_app "web" "$WEB_URL" 3000
+  stop_app "api" "$API_HEALTH_URL" 4000
+}
+
+# The generated client is safe to reuse when it matches the installed Prisma
+# version and is newer than the schema. Skipping an unnecessary generate avoids
+# touching the locked query engine DLL at all.
+prisma_client_is_fresh() {
+  local client="node_modules/.prisma/client/index.js"
+  local meta="node_modules/.prisma/client/package.json"
+  local schema="services/api/prisma/schema.prisma"
+  local installed generated
+
+  [ -f "$client" ] && [ -f "$meta" ] && [ -f "$schema" ] || return 1
+  [ "$client" -nt "$schema" ] || return 1
+  installed="$(node -p "require('./node_modules/@prisma/client/package.json').version" 2>/dev/null || true)"
+  generated="$(node -p "require('./node_modules/.prisma/client/package.json').version" 2>/dev/null || true)"
+  [ -n "$installed" ] && [ "$installed" = "$generated" ]
+}
+
+generate_prisma_client() {
+  local output
+
+  if output="$(npm run prisma:generate 2>&1)"; then
+    return 0
+  fi
+  case "$output" in
+    *EPERM* | *EBUSY* | *"operation not permitted"*)
+      warn "Prisma's engine file is locked by a running process."
+      warn "Stopping the dev servers and retrying the client generation..."
+      stop_dev_servers
+      sleep 3
+      if output="$(npm run prisma:generate 2>&1)"; then
+        return 0
+      fi
+      ;;
+  esac
+  printf '%s\n' "$output" >&2
+  return 1
 }
 
 # ---------------------------------------------------------------------------
@@ -323,8 +439,7 @@ fi
 
 if [ "$MODE" = "stop" ]; then
   step "Stopping dev servers"
-  stop_app "web" "$WEB_URL" 3000
-  stop_app "api" "$API_HEALTH_URL" 4000
+  stop_dev_servers
   printf '\nPostgreSQL is left running. Stop it with: docker compose down\n'
   exit 0
 fi
@@ -373,12 +488,19 @@ if ! docker compose up -d --wait db >/dev/null 2>&1; then
 fi
 log "PostgreSQL is healthy."
 
+step "Stopping running dev servers"
+stop_dev_servers
+
 step "Dependencies"
 npm install --no-audit --no-fund
 
 step "Prisma client"
-npm run prisma:generate >/dev/null
-log "Prisma client generated."
+if prisma_client_is_fresh; then
+  log "Prisma client is up to date."
+else
+  generate_prisma_client
+  log "Prisma client generated."
+fi
 
 step "Starting servers"
 start_app "api" "dev:api" "$API_HEALTH_URL"
