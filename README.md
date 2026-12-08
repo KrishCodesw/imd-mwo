@@ -1,5 +1,4 @@
 # MWO Duty Roster System
-
 A web app for MWO Mumbai. It will replace the daily manual Excel "Duty Arrangement" sheets with a default roster, admin edits, leave and attendance, staffing checks, cover suggestions, generated duty arrangement sheets and notifications.
 
 The system suggests changes. An admin must approve each change before it affects the live roster or reaches staff.

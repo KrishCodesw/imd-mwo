@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import fastifyCors from "@fastify/cors";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { PrismaClient } from "@prisma/client";
@@ -31,6 +32,13 @@ export function buildApp(options: AppOptions = {}) {
   });
   const ownsPrismaClient = options.prisma === undefined;
   const prisma = options.prisma ?? new PrismaClient();
+
+  void app.register(fastifyCors, {
+    origin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type"],
+    credentials: false,
+  });
 
   app.setErrorHandler((error, _request, reply) => {
     if (isFastifyValidationError(error)) {
