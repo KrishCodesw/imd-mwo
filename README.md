@@ -39,6 +39,7 @@ See [team ownership](docs/team-ownership.md) and [Phase 0 status](docs/phase-0.m
 | Local services | Docker Compose |
 | CI/CD | GitHub Actions |
 | Package manager | npm workspaces |
+| Fonts | Noto Sans |
 
 The project uses TypeScript. The OR-Tools TypeScript package is not approved for production use yet. Track C must complete the proof of concept and record a go/no-go decision.
 
@@ -46,14 +47,24 @@ See [decision 0001](docs/decisions/0001-stack.md).
 
 ## Local development
 
-Requirements: Node.js 22+, npm and Docker.
+Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
 
-1. Copy `.env.example` to `.env`.
-2. Start PostgreSQL:
+1. Copy `.env.example` to `.env` and fill in any required values.
 
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start PostgreSQL (choose one):
+
+   **Option A — Docker:**
    ```bash
    docker compose up -d db
    ```
+
+   **Option B — Local PostgreSQL:**
+   Install PostgreSQL 18+, create a `roster` database and user, then point
+   `DATABASE_URL` in `.env` at your local instance (default port 5432).
 
 3. Install JavaScript dependencies:
 
@@ -73,6 +84,8 @@ Requirements: Node.js 22+, npm and Docker.
    npm run dev:api
    ```
 
+   The API loads root `.env` automatically via `--env-file-if-exists`.
+
 6. Start the frontend in another terminal:
 
    ```bash
@@ -82,6 +95,28 @@ Requirements: Node.js 22+, npm and Docker.
 7. Check the API at `http://localhost:4000/health`. Open API docs at `http://localhost:4000/docs`. Open the frontend at `http://localhost:3000`.
 
 The health route checks API liveness only. It does not confirm database readiness. No MWO-specific tables or roster rules are included in this foundation.
+
+## Frontend write operations
+
+The roster UI (`/roster`) now supports create, update, and delete through a staged draft flow:
+
+- Toggle **Edit mode** on the roster page.
+- Click any duty cell → choose a duty code chip (`M`, `E`, `N`, `OFF`) or delete (`✕`).
+- Changes stage as **amber** pending items and appear in the **Draft Bar** side panel.
+- Click **Submit changes** to write all staged entries to the Fastify API at once.
+- An **Undo** toast appears for 5 seconds after submit.
+- Drafts persist to `localStorage` (24-hour TTL, per month) so they survive refreshes.
+- Nothing is written to the API until you explicitly submit; nothing is shown as live until submitted.
+
+## Working rules
+
+- `main` must stay in a working state. Do not push directly to it.
+- Use a feature branch and open a pull request.
+- Branch names use the track letter and topic, for example `a/roster-api`, `b/roster-grid` and `c/validation`.
+- Every pull request needs one review from another track. Rotation: A reviews B, B reviews C, C reviews A.
+- Shared contract changes need approval from all three tracks.
+- Do not invent operational rules. The Confirmed table in `docs/rules.md` is the only source for rules.
+- Done means: CI passes, tests pass, docs are updated and the pull request is merged.
 
 ## Working rules
 

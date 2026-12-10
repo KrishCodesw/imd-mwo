@@ -1,35 +1,37 @@
 "use client";
 
-import { dutyClass } from "@/lib/roster/duties";
 import type { CalendarDay } from "@/lib/roster/calendar";
-import type { DutyCode } from "@/types/roster";
 import type {
   MonthlyRosterView,
   RosterEntryView,
 } from "@/lib/roster/adapter";
 import { getEntriesByStaffAndDate } from "@/lib/roster/adapter";
-
-const KNOWN_DUTY_CODES: readonly DutyCode[] = [
-  "M",
-  "E",
-  "N",
-  "M/N",
-  "-",
-  "OFF",
-];
-
-function isDutyCode(value: string): value is DutyCode {
-  return KNOWN_DUTY_CODES.includes(value as DutyCode);
-}
+import { EditableCell } from "@/components/roster/editable-cell";
+import type { DraftAction } from "@/lib/roster/draft";
+import type { RosterLocation } from "@/lib/api/types";
 
 type MonthlyRosterGridProps = {
   monthLabel: string;
   staff: MonthlyRosterView["staff"];
   days: CalendarDay[];
   view: MonthlyRosterView;
+  editMode: boolean;
+  draftActions: DraftAction[];
+  onStageCreate: (
+    staffId: string,
+    date: string,
+    location: RosterLocation,
+    duty: string,
+  ) => void;
+  onStageUpdate: (
+    entryId: string,
+    duty: string,
+    location?: RosterLocation,
+  ) => void;
+  onStageDelete: (entryId: string) => void;
 };
 
-function cellDuties(
+function cellEntries(
   view: MonthlyRosterView,
   staffId: string,
   date: string,
@@ -37,28 +39,16 @@ function cellDuties(
   return getEntriesByStaffAndDate(view, staffId, date);
 }
 
-function cellTitle(
-  staffName: string,
-  date: string,
-  entries: RosterEntryView[],
-): string {
-  if (entries.length === 0) {
-    return `${staffName}, ${date}: no entry`;
-  }
-  return [
-    `${staffName}, ${date}:`,
-    ...entries.map(
-      (entry) =>
-        `  ${entry.date} ${entry.location} · ${entry.duty} · ${entry.source} (entry ${entry.entryId})`,
-    ),
-  ].join("\n");
-}
-
 export function MonthlyRosterGrid({
   monthLabel,
   staff,
   days,
   view,
+  editMode,
+  draftActions,
+  onStageCreate,
+  onStageUpdate,
+  onStageDelete,
 }: MonthlyRosterGridProps) {
   if (staff.length === 0) {
     return (
@@ -108,30 +98,20 @@ export function MonthlyRosterGrid({
                   </span>
                 </th>
                 {days.map((day) => {
-                  const entries = cellDuties(view, member.staffId, day.date);
+                  const entries = cellEntries(view, member.staffId, day.date);
                   return (
-                    <td
-                      className={
-                        day.isWeekend ? "duty-cell is-weekend" : "duty-cell"
-                      }
+                    <EditableCell
                       key={`${member.staffId}-${day.date}`}
-                      title={cellTitle(member.name, day.date, entries)}
-                    >
-                      {entries.length > 0 ? (
-                        entries.map((entry, index) => (
-                          <span
-                            key={index}
-                            className={`duty-code ${
-                              isDutyCode(entry.duty)
-                                ? dutyClass(entry.duty)
-                                : ""
-                            }`}
-                          >
-                            {entry.duty}
-                          </span>
-                        ))
-                      ) : null}
-                    </td>
+                      staffId={member.staffId}
+                      staffName={member.name}
+                      date={day.date}
+                      entries={entries}
+                      draftActions={draftActions}
+                      editMode={editMode}
+                      onStageCreate={onStageCreate}
+                      onStageUpdate={onStageUpdate}
+                      onStageDelete={onStageDelete}
+                    />
                   );
                 })}
               </tr>

@@ -22,7 +22,7 @@ export type RosterEntry = {
 /** A day within a monthly roster, grouped by date and location. */
 export type RosterDay = {
   date: string;
-  location: string;
+  location: RosterLocation;
   entries: RosterEntry[];
 };
 

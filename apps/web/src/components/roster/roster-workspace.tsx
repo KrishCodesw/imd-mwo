@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DailyDutyBoard } from "@/components/roster/daily-duty-board";
 import { MonthlyRosterGrid } from "@/components/roster/monthly-roster-grid";
 import { MonthYearPicker } from "@/components/roster/month-year-picker";
+import { EditModeToggle } from "@/components/roster/edit-mode-toggle";
+import { DraftBar } from "@/components/roster/draft-bar";
+import { TemplatePicker } from "@/components/roster/template-picker";
+import { Discoverability } from "@/components/roster/discoverability";
 import {
   MONTH_LABELS,
   clampDateToMonth,
@@ -17,18 +21,36 @@ import {
   adaptMonthlyRoster,
   getEntriesForDate,
   type MonthlyRosterView,
+  type RosterEntryView,
 } from "@/lib/roster/adapter";
 import {
+  draftCount,
+  draftCreate,
+  draftDelete,
+  draftUpdate,
+  loadDraft,
+  removeDraftAction,
+  saveDraft,
+  clearDraft,
+  validateDraft,
+  type DraftState,
+} from "@/lib/roster/draft";
+import {
   createAbortController,
+  createRosterEntry,
+  deleteRosterEntry,
   fetchMonthlyRoster,
   RosterApiError,
+  updateRosterEntry,
 } from "@/lib/api/client";
+import type { RosterLocation } from "@/lib/api/types";
 
 type RosterWorkspaceProps = {
   initialDate: string;
 };
 
 type ViewStatus = "idle" | "loading" | "error";
+type SubmitStatus = "idle" | "submitting" | "submitted";
 
 const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
 
@@ -54,7 +76,37 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const [status, setStatus] = useState<ViewStatus>("loading");
   const [error, setError] = useState<RosterApiError | null>(null);
 
+  // Edit mode + draft state
+  const [editMode, setEditMode] = useState(false);
+  const [draftState, setDraftState] = useState<DraftState>(() =>
+    loadDraft(month),
+  );
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
+  const [conflicts, setConflicts] = useState<string[]>([]);
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+
+  // Submitted actions kept temporarily so Cmd+Z / Ctrl+Z can reverse them
+  const [submittedActions, setSubmittedActions] = useState<Array<{
+    type: "create" | "update" | "delete";
+    entryId: string;
+    previousDuty?: string;
+    previousLocation?: string;
+    entryData?: RosterEntryView;
+  }>>([]);
+
+  const canUndo = submittedActions.length > 0;
+
   const abortRef = useRef<ReturnType<typeof createAbortController> | null>(null);
+  const submitRef = useRef<ReturnType<typeof createAbortController> | null>(null);
+  const editModeRef = useRef(editMode);
+  const canUndoRef = useRef(false);
+  const handleUndoRef = useRef(() => {});
+
+  editModeRef.current = editMode;
+  canUndoRef.current = canUndo;
+
+  const draftActions = draftState.actions;
+  const hasDrafts = draftCount(draftState) > 0;
 
   const selectedParts = parseIsoDate(selectedDate) ?? FALLBACK_PARTS;
   const monthLabel = `${MONTH_LABELS[selectedParts.monthIndex]} ${selectedParts.year}`;
@@ -76,6 +128,8 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
   const fetchRoster = useCallback(
     (nextMonth: string, signal: AbortSignal) => {
+      setStatus("loading");
+      setError(null);
       return fetchMonthlyRoster(nextMonth, signal).then((roster) => {
         if (signal.aborted) return;
         setView(adaptMonthlyRoster(roster));
@@ -115,15 +169,29 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     const controller = createAbortController();
     abortRef.current = controller;
 
-    fetchRoster(month, controller.signal).catch((err) => {
-      if (controller.signal.aborted) return;
-      handleApiError(err);
-    });
+    const loadRoster = async () => {
+      try {
+        await fetchRoster(month, controller.signal);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        handleApiError(err);
+      }
+    };
+    loadRoster();
 
     return () => {
       controller.abort();
     };
   }, [month, fetchRoster, abortPrevious]);
+
+  // Load draft when month changes
+  useEffect(() => {
+    const initDraft = () => {
+      setDraftState(loadDraft(month));
+      setSelectedStaffId(null);
+    };
+    initDraft();
+  }, [month]);
 
   function handleMonthChange(year: number, monthIndex: number) {
     const nextMonth = toIsoDate(year, monthIndex, 1).slice(0, 7);
@@ -142,6 +210,239 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   function handleShiftDate(amount: number) {
     setSelectedDate((current) => shiftDate(current, amount));
   }
+
+  // Draft action handlers
+  const handleStageCreate = useCallback(
+    (
+      staffId: string,
+      date: string,
+      location: RosterLocation,
+      duty: string,
+    ) => {
+      setDraftState((current) => {
+        const next = draftCreate(current, staffId, date, location, duty);
+        saveDraft(month, next);
+        return next;
+      });
+      setConflicts([]);
+    },
+    [month],
+  );
+
+  const handleStageUpdate = useCallback(
+    (
+      entryId: string,
+      duty: string,
+      location?: RosterLocation,
+    ) => {
+      setDraftState((current) => {
+        const next = draftUpdate(current, entryId, duty, location);
+        saveDraft(month, next);
+        return next;
+      });
+      setConflicts([]);
+    },
+    [month],
+  );
+
+  const handleStageDelete = useCallback(
+    (entryId: string) => {
+      setDraftState((current) => {
+        const next = draftDelete(current, entryId);
+        saveDraft(month, next);
+        return next;
+      });
+      setConflicts([]);
+    },
+    [month],
+  );
+
+  const handleRemoveDraft = useCallback(
+    (identity: string) => {
+      setDraftState((current) => {
+        const next = removeDraftAction(current, identity);
+        saveDraft(month, next);
+        return next;
+      });
+    },
+    [month],
+  );
+
+  const handleToggleEditMode = useCallback(() => {
+    setEditMode((prev) => !prev);
+    setConflicts([]);
+  }, []);
+
+  const handleDiscardAll = useCallback(() => {
+    setDraftState({ actions: [] });
+    saveDraft(month, { actions: [] });
+    setConflicts([]);
+    setSelectedStaffId(null);
+  }, [month]);
+
+  const allEntries = useMemo(
+    () => view?.days.flatMap((d) => d.entries) ?? [],
+    [view],
+  );
+
+  // Submit all draft actions and capture reversal info for undo
+  const handleSubmit = useCallback(async () => {
+    const conflicts = validateDraft(draftState, view?.staff ?? [], allEntries);
+    if (conflicts.length > 0) {
+      setConflicts(conflicts);
+      return;
+    }
+
+    setSubmitStatus("submitting");
+    const controller = createAbortController();
+    submitRef.current = controller;
+
+    const undoInfo: Array<{
+      type: "create" | "update" | "delete";
+      entryId: string;
+      previousDuty?: string;
+      previousLocation?: string;
+      entryData?: RosterEntryView;
+    }> = [];
+
+    try {
+      for (const action of draftState.actions) {
+        if (controller.signal.aborted) break;
+
+        if (action.type === "create") {
+          const result = await createRosterEntry(month, {
+            staff_id: action.staffId,
+            date: action.date,
+            location: action.location,
+            duty: action.duty,
+          });
+          const entryId = (result.entry as { id: string }).id;
+          undoInfo.push({ type: "create", entryId });
+        } else if (action.type === "update") {
+          const existing = allEntries.find((e) => e.entryId === action.entryId);
+          undoInfo.push({
+            type: "update",
+            entryId: action.entryId,
+            previousDuty: existing?.duty,
+            previousLocation: existing?.location,
+          });
+          await updateRosterEntry(month, action.entryId, {
+            duty: action.duty,
+            ...(action.location ? { location: action.location } : {}),
+          });
+        } else if (action.type === "delete") {
+          const existing = allEntries.find((e) => e.entryId === action.entryId);
+          undoInfo.push({
+            type: "delete",
+            entryId: action.entryId,
+            entryData: existing,
+          });
+          await deleteRosterEntry(month, action.entryId);
+        }
+      }
+
+      if (!controller.signal.aborted) {
+        clearDraft(month);
+        setDraftState({ actions: [] });
+        setSubmittedActions(undoInfo);
+        setSubmitStatus("submitted");
+        setEditMode(false);
+        setConflicts([]);
+
+        // Refetch to reflect submitted changes
+        const refreshController = createAbortController();
+        fetchRoster(month, refreshController.signal).catch(() => {
+          // Ignore refresh errors after successful submit
+        });
+
+      }
+    } catch (_err) {
+      if (controller.signal.aborted) return;
+      let apiError: RosterApiError;
+      if (_err instanceof RosterApiError) {
+        apiError = _err;
+      } else {
+        apiError = new RosterApiError(String(_err ?? "Unknown error"), {
+          code: "SUBMIT_ERROR",
+          status: 0,
+        });
+      }
+      setConflicts([apiError.message]);
+      setSubmitStatus("idle");
+    }
+  }, [draftState, month, view, allEntries, fetchRoster]);
+
+  // Undo last submit via Cmd+Z / Ctrl+Z
+  const handleUndo = useCallback(async () => {
+    if (submittedActions.length === 0) return;
+
+    // Reverse in reverse order
+    for (const action of [...submittedActions].reverse()) {
+      try {
+        if (action.type === "create") {
+          await deleteRosterEntry(month, action.entryId);
+        } else if (action.type === "update") {
+          await updateRosterEntry(month, action.entryId, {
+            duty: action.previousDuty ?? "",
+            ...(action.previousLocation
+              ? { location: action.previousLocation as RosterLocation }
+              : {}),
+          });
+        } else if (action.type === "delete" && action.entryData) {
+          await createRosterEntry(month, {
+            staff_id: action.entryData.staffId,
+            date: action.entryData.date,
+            location: action.entryData.location,
+            duty: action.entryData.duty,
+          });
+        }
+      } catch {
+        // Individual undo failures are non-fatal; continue reversing the rest
+      }
+    }
+
+    setSubmittedActions([]);
+  }, [submittedActions, month]);
+
+  handleUndoRef.current = handleUndo;
+
+  // Global keyboard shortcuts:
+  // ⌘K / Ctrl+K — toggle edit mode
+  // Esc — cancel edit mode
+  // ⌘Z / Ctrl+Z — undo last submit
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Ignore when user is typing in an input/select
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+
+      const isMetaOrCtrl = event.metaKey || event.ctrlKey;
+
+      if (isMetaOrCtrl && event.key === "k") {
+        event.preventDefault();
+        setEditMode((prev) => !prev);
+        setConflicts([]);
+      }
+
+      if (event.key === "Escape") {
+        setEditMode(false);
+        setConflicts([]);
+      }
+
+      if (isMetaOrCtrl && event.key === "z" && canUndoRef.current) {
+        event.preventDefault();
+        handleUndoRef.current();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   if (status === "error") {
     return (
@@ -163,10 +464,10 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
           <div className="section-body">
             <p className="error-message">
               {error?.message ?? "Failed to load the roster."}
-              {error?.details && error?.details.length > 0 ? (
+              {error?.details && error.details.length > 0 ? (
                 <>
                   <br />
-                  {error?.details.map((detail, index) => (
+                  {error.details.map((detail, index) => (
                     <span key={index}>
                       {` ${detail.path}: ${detail.message}`}
                     </span>
@@ -222,6 +523,31 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         </p>
       </header>
 
+      {hasDrafts && conflicts.length > 0 && (
+        <section className="workspace-section" aria-labelledby="draft-conflicts-heading">
+          <div className="section-heading">
+            <div>
+              <p className="section-eyebrow">Draft</p>
+              <h2 id="draft-conflicts-heading">Cannot submit</h2>
+            </div>
+          </div>
+          <div className="section-body">
+            <ul className="conflict-list">
+              {conflicts.map((msg, index) => (
+                <li key={index} className="conflict-item">{msg}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => setConflicts([])}
+            >
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
+
       <section
         className="workspace-section"
         aria-labelledby="monthly-roster-heading"
@@ -242,6 +568,21 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
         <div className="section-body">
           <div className="roster-toolbar">
+            <div className="toolbar-left">
+              <EditModeToggle
+                enabled={editMode}
+                onChange={handleToggleEditMode}
+              />
+              <TemplatePicker
+                staff={view.staff}
+                selectedStaffId={selectedStaffId}
+                setSelectedStaffId={setSelectedStaffId}
+                onApplyTemplate={(staffId, date, location, duty) => {
+                  handleStageCreate(staffId, date, location, duty);
+                }}
+                selectedDate={selectedDate}
+              />
+            </div>
             <MonthYearPicker
               year={selectedParts.year}
               monthIndex={selectedParts.monthIndex}
@@ -249,20 +590,45 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
             />
             <p className="toolbar-note">
               {view.staff.length} staff members · {calendarDays.length} days
+              {hasDrafts ? ` · ${draftCount(draftState)} staged` : ""}
             </p>
           </div>
+
+          {hasDrafts && (
+            <DraftBar
+              open={editMode}
+              actions={draftActions}
+              staff={view.staff}
+              count={draftCount(draftState)}
+              onSubmit={handleSubmit}
+              onDiscardAll={handleDiscardAll}
+              onRemoveAction={handleRemoveDraft}
+              submitting={submitStatus === "submitting"}
+              onClose={() => setEditMode(false)}
+            />
+          )}
 
           {isEmpty ? (
             <p className="empty-state">
               No roster entries found for {monthLabel}.
+              {editMode ? (
+                <>
+                  <br />
+                  <span>Click a cell to add a duty entry.</span>
+                </>
+              ) : null}
             </p>
           ) : (
             <MonthlyRosterGrid
               monthLabel={monthLabel}
               staff={view.staff}
-
               days={calendarDays}
               view={view}
+              editMode={editMode}
+              draftActions={draftActions}
+              onStageCreate={handleStageCreate}
+              onStageUpdate={handleStageUpdate}
+              onStageDelete={handleStageDelete}
             />
           )}
         </div>
@@ -322,9 +688,22 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
             </p>
           </div>
 
-          <DailyDutyBoard dateLabel={dateLabel} locations={locationsForDate} />
+          <DailyDutyBoard
+            dateLabel={dateLabel}
+            locations={locationsForDate}
+            editMode={editMode}
+            draftActions={draftActions}
+            onStageUpdate={handleStageUpdate}
+            onStageDelete={handleStageDelete}
+          />
         </div>
       </section>
+
+      <Discoverability
+        editMode={editMode}
+        canUndo={canUndo}
+        onUndo={handleUndo}
+      />
     </>
   );
 }

@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import type { RosterEntryView } from "@/lib/roster/adapter";
+import type { DraftAction } from "@/lib/roster/draft";
+import type { RosterLocation } from "@/lib/api/types";
 
 type DailyDutyBoardProps = {
   dateLabel: string;
@@ -8,12 +11,49 @@ type DailyDutyBoardProps = {
     location: string;
     entries: RosterEntryView[];
   }>;
+  editMode: boolean;
+  draftActions: DraftAction[];
+  onStageUpdate: (
+    entryId: string,
+    duty: string,
+    location?: RosterLocation,
+  ) => void;
+  onStageDelete: (entryId: string) => void;
 };
+
+type DutyChipProps = {
+  code: string;
+  active: boolean;
+  onClick: () => void;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+};
+
+function DutyChip({ code, active, onClick, onMouseEnter, onMouseLeave }: DutyChipProps) {
+  return (
+    <button
+      type="button"
+      className={`duty-board-chip ${active ? "duty-board-chip--active" : ""}`}
+      aria-label={`Set duty to ${code}`}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onClick={onClick}
+    >
+      {code}
+    </button>
+  );
+}
 
 export function DailyDutyBoard({
   dateLabel,
   locations,
+  editMode,
+  draftActions,
+  onStageUpdate,
+  onStageDelete,
 }: DailyDutyBoardProps) {
+  const [chipHover, setChipHover] = useState<string | null>(null);
+
   return (
     <div
       className="duty-board"
@@ -28,8 +68,7 @@ export function DailyDutyBoard({
             const headingId = `duty-column-${locationGroup.location}`;
             return (
               <section
-                className={`duty-column duty-column--${locationGroup.location
-                  .toLowerCase()}`}
+                className={`duty-column duty-column--${locationGroup.location.toLowerCase()}`}
                 key={locationGroup.location}
                 aria-labelledby={headingId}
               >
@@ -41,18 +80,87 @@ export function DailyDutyBoard({
                 </header>
 
                 <ol className="duty-list">
-                  {locationGroup.entries.map((entry) => (
-                    <li className="duty-official" key={entry.entryId}>
-                      <span className="duty-official-name">{entry.name}</span>
-                      <span className="duty-official-designation">
-                        {entry.designation}
-                      </span>
-                      <span className="duty-official-duty">{entry.duty}</span>
-                      <span className="duty-official-source">
-                        [{entry.source}]
-                      </span>
-                    </li>
-                  ))}
+                  {locationGroup.entries.map((entry) => {
+                    const staged = draftActions.find(
+                      (a): a is Extract<DraftAction, { type: "update" }> =>
+                        a.type === "update" && a.entryId === entry.entryId,
+                    );
+                    const pendingDelete = draftActions.some(
+                      (a) => a.type === "delete" && a.entryId === entry.entryId,
+                    );
+                    const showChips =
+                      editMode &&
+                      (chipHover === entry.entryId || pendingDelete || !!staged);
+
+                    return (
+                      <li
+                        className={`duty-official ${
+                          pendingDelete ? "duty-official--pending-delete" : ""
+                        }`}
+                        key={entry.entryId}
+                        onMouseEnter={() => setChipHover(entry.entryId)}
+                        onMouseLeave={() => setChipHover(null)}
+                      >
+                        <span className="duty-official-name">
+                          {entry.name}
+                        </span>
+                        <span className="duty-official-designation">
+                          {entry.designation}
+                        </span>
+
+                        {showChips ? (
+                          <div className="duty-board-cell-chips">
+                            {["M", "E", "N", "OFF"].map((duty) => (
+                              <DutyChip
+                                key={duty}
+                                code={duty}
+                                active={
+                                  staged?.duty === duty ||
+                                  entry.duty === duty
+                                }
+                                onClick={() => {
+                                  onStageUpdate(entry.entryId, duty, entry.location);
+                                  setChipHover(null);
+                                }}
+                                onMouseEnter={() => setChipHover(entry.entryId)}
+                                onMouseLeave={() => setChipHover(null)}
+                              />
+                            ))}
+                            <button
+                              type="button"
+                              className="duty-board-chip duty-board-chip--delete"
+                              aria-label="Delete this entry"
+                              onMouseEnter={() => setChipHover(entry.entryId)}
+                              onMouseLeave={() => setChipHover(null)}
+                              onClick={() => {
+                                onStageDelete(entry.entryId);
+                                setChipHover(null);
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="duty-official-duty">
+                            {staged?.duty ?? entry.duty}
+                            {staged ? " (staged)" : ""}
+                          </span>
+                        )}
+                        <span className="duty-official-source">
+                          [{entry.source}]
+                        </span>
+
+                        {!showChips && editMode && !pendingDelete && (
+                          <span
+                            className="duty-board-add-hint"
+                            title="Hover to edit"
+                          >
+                            ·
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ol>
 
                 {locationGroup.entries.length === 0 ? (

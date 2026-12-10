@@ -1,4 +1,8 @@
-import type { MonthlyRoster, RosterEntry } from "@/lib/api/types";
+import type {
+  MonthlyRoster,
+  RosterEntry,
+  RosterLocation,
+} from "@/lib/api/types";
 
 /**
  * Presentation types. These are distinct from the API contract types so the
@@ -20,7 +24,7 @@ export type RosterEntryView = {
   designation: string;
   duty: string;
   source: string;
-  location: string;
+  location: RosterLocation;
   date: string;
 };
 
@@ -42,7 +46,7 @@ export type MonthlyRosterView = {
 function adaptEntry(
   entry: RosterEntry,
   date: string,
-  location: string,
+  location: RosterLocation,
 ): RosterEntryView {
   return {
     entryId: entry.id,

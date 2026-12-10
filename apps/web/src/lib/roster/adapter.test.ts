@@ -6,7 +6,7 @@ import {
   getStaffForDate,
   type MonthlyRosterView,
 } from "@/lib/roster/adapter";
-import type { MonthlyRoster, RosterEntry } from "@/lib/api/types";
+import type { MonthlyRoster, RosterEntry, RosterLocation } from "@/lib/api/types";
 
 function entry(overrides: Partial<RosterEntry> = {}): RosterEntry {
   return {
@@ -21,7 +21,11 @@ function entry(overrides: Partial<RosterEntry> = {}): RosterEntry {
   };
 }
 
-function day(date: string, location: string, entries: RosterEntry[]) {
+function day(
+  date: string,
+  location: RosterLocation,
+  entries: RosterEntry[],
+): MonthlyRoster["days"][number] {
   return { date, location, entries };
 }
 
