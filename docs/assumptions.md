@@ -6,7 +6,7 @@ This file records only implementation details that help explain current code. Th
 
 ## Draft data model
 
-The earlier schema draft assumed at most one duty and one leave record per staff member per date. It also assumed that leave on a non-duty day has no vacated duty, and that cover is created only after admin approval. Keep these as provisional schema assumptions. The one-duty limit remains unresolved in `DUTY-009`; do not treat this draft as proof of MWO policy.
+The earlier schema draft assumed at most one duty and one leave record per staff member per date. It also assumed that leave on a non-duty day has no vacated duty, and that cover is created only after admin approval. These are provisional schema assumptions, not MWO rules. The one-duty limit remains unresolved in `DUTY-009`; the one-leave-record limit remains unresolved in `LEAVE-014`. Do not add either limit to live validation until MWO confirms it.
 
 Seed IDs that use normalised staff names are for repeatable development fixtures only. Do not use a person's name as the production staff ID. See `STAFF-004` in `docs/rules.md`.
 
