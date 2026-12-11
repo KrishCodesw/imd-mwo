@@ -119,6 +119,7 @@ The project decision in CORE-003 applies to roster changes submitted through the
 | PUB-006 | `PROPOSED` | Show warnings and unresolved checks before a formal publication action. Do not report a roster as fully valid when a required check is unresolved. | Validation and publication safeguard. | `NOT IMPLEMENTED` |
 | PUB-007 | `PROPOSED` | Show only fields approved for the target audience. Do not expose private leave remarks, contact details or account data in a public view. | Privacy safeguard. | `PARTIAL` |
 | PUB-008 | `UNRESOLVED` | MWO has not confirmed the formal approver, signing authority, approval sequence, publication time or distribution process. | Admin questions F2 and F3. | `NOT IMPLEMENTED` |
+| PUB-009 | `PROPOSED` | A staff or public view must show the approved live roster only. Do not expose unapproved solver proposals as assignments. | Read-only view and publication safeguard. | `PARTIAL` |
 
 The provisional source proposes a restriction on self-approval. Do not add that restriction to the current MVP: it conflicts with CORE-003, which confirms that one authorised admin submission is the approval event. Any separate sign-off rule for a formal sheet remains unresolved.
 
@@ -405,6 +406,7 @@ The DoPT website lists the Central Civil Services (Leave) Rules, 1972. The suppl
 | LEAVE-012 | `UNRESOLVED` | MWO has not confirmed whether another IMD system holds approved leave or leave balances. | Admin questions D3 and D4. | `NOT IMPLEMENTED` |
 | LEAVE-013 | `UNRESOLVED` | MWO has not confirmed half-day rules, cancellation rules or whether every leave gap needs cover. | Admin questions D5 and D2. | `NOT IMPLEMENTED` |
 | LEAVE-014 | `UNRESOLVED` | The earlier draft schema assumes no more than one leave record for a staff member on a date. MWO has not confirmed this limit or how overlapping and partial-day leave must work. | Earlier schema draft assumption. | `NOT IMPLEMENTED` |
+| LEAVE-015 | `PROPOSED` | Keep leave balances read-only or omit them until the applicable entitlement source, employee coverage and balance rules are known. | Leave data safeguard from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 Do not treat roster submission as approval of a leave request. The confirmed admin-submit decision applies to roster changes only.
 
