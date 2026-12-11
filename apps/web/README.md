@@ -17,23 +17,49 @@ Next.js frontend for the MWO Duty Roster System.
 
 | Route | Purpose |
 |---|---|
-| `/` | Redirects to the admin login screen |
-| `/login` | Admin login interface |
-| `/roster` | Monthly duty roster grid and date-wise duty display (read + staged write) |
+| `/` | Redirects to the login screen |
+| `/login` | Email and password sign-in |
+| `/roster` | Monthly duty roster grid and date-wise duty display (read + admin writes) |
+| `/account` | Signed-in account details and active session management |
 
-The login form validates input and is ready for a future admin authentication
-endpoint. It does not perform authentication in this build. The roster
-interface can be opened directly at `/roster`.
+`/roster` and `/account` require a session. Unauthenticated visitors are sent to
+`/login`, and a returning browser is signed in automatically from its refresh
+cookie.
+
+## Authentication and sessions
+
+The frontend uses the API auth contract in `docs/contracts/auth.schema.json`.
+
+- **Login:** `POST /api/auth/login` with the seeded email and password. The API
+  returns a short-lived access token and sets an HttpOnly refresh cookie.
+- **Access token:** held in module memory only (never `localStorage`). A page
+  reload restores the session with `POST /api/auth/refresh`.
+- **API calls:** roster requests send `Authorization: Bearer <token>` and
+  `credentials: "include"`. A `401` triggers one refresh and a retry; a failed
+  refresh clears the session and returns the user to `/login`.
+- **Logout:** `POST /api/auth/logout` revokes the current session and clears the
+  cookie.
+- **Session management:** `/account` lists active sessions from
+  `GET /api/auth/sessions`, can revoke another session and can call
+  `POST /api/auth/logout-all`.
+- **Roles:** admins get the staged edit flow; employees get read-only access to
+  the roster.
 
 ## Data source
 
 The roster screens fetch live data from the Fastify API at
-`NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:4000`). The illustrative
-mock data in `src/data/` is no longer used in the active roster path.
+`NEXT_PUBLIC_API_BASE_URL` (for example `http://localhost:4000`). Every roster
+request is authenticated. The illustrative mock data in `src/data/` is not used
+in the active roster path.
 
-## Write operations (staged draft flow)
+The API must allow the frontend origin through `CORS_ORIGIN`. Cookies are sent
+with credentials, so the frontend and API must be same-site (for example both on
+`localhost`) or deployed behind the same site.
 
-The roster UI supports create, update, and delete through a draft workflow:
+## Write operations (staged draft flow, admin only)
+
+The roster UI supports create, update, and delete through a draft workflow for
+users with the `roster:write` permission:
 
 1. Toggle **Edit mode** on the roster page.
 2. Click any duty cell → choose a duty code chip (`M`, `E`, `N`, `OFF`) or delete (`✕`).
@@ -63,13 +89,20 @@ Useful checks:
 ```bash
 npm run lint:web
 npm run typecheck:web
+npm run test:web
 npm run build:web
 ```
 
+Seed accounts come from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` and
+`SEED_EMPLOYEE_EMAIL` / `SEED_EMPLOYEE_PASSWORD` in the root `.env`.
+
 ## Scope
 
-- Admin login UI only; no real authentication yet.
+- Email and password sign-in against the API.
+- In-memory access token, cookie-backed refresh and session revocation.
 - Monthly roster grid with monthly controls and horizontal scrolling.
 - Date-wise duty display grouped by location (MWO / Juhu).
-- Staged write operations (create, update, delete) with draft review and undo.
+- Staged write operations (create, update, delete) for admins, with draft
+  review and undo.
+- No public registration, password reset or MFA.
 - No dashboard, analytics, attendance, leave management or scheduling logic.

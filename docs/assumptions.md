@@ -42,6 +42,22 @@ rule or policy. See decision [0003](decisions/0003-authentication-and-sessions.m
 - Standard JWT issuer/audience names (`mwo-api`, `mwo-web`) are placeholders until the
   deployment names are confirmed.
 
+## Frontend authentication assumptions
+
+Used in `apps/web/src/lib/auth`. These describe the client behaviour, not an MWO policy.
+
+- The access token is held in module memory and is never written to `localStorage` or
+  `sessionStorage`. A reload restores the session with the refresh cookie.
+- One `401` from an authenticated request triggers a single refresh and a retry. A
+  failed refresh clears the in-memory session and returns the browser to `/login`.
+- `/roster` and `/account` are gated in the client. Server-side rendering does not
+  enforce authentication because the access token is not available to the server.
+- The UI hides roster write controls unless the user has `roster:write`. The API
+  remains the authority and enforces the same permission.
+- Frontend and API are expected to be same-site so the `SameSite=Lax` refresh cookie
+  is sent. A cross-site deployment needs a different cookie and CORS policy.
+- There is no public registration, password reset or multi-factor login in this phase.
+
 ## Solver proof of concept assumptions
 
 Used in `solver/src/roster-model.ts`. Every one of these is configuration, never a

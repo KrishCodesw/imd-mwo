@@ -1,103 +1,49 @@
 "use client";
 
+import {
+  apiRequest,
+  getApiBaseUrl,
+  RosterApiError,
+  type ApiRequestOptions,
+} from "./request";
+import { refreshSession } from "@/lib/auth/session";
+import { getAccessToken } from "@/lib/auth/store";
 import type {
   CreateRosterEntryRequest,
   MonthlyRoster,
   UpdateRosterEntryRequest,
 } from "./types";
 
-/**
- * Base URL of the Fastify API. It must be provided through the
- * NEXT_PUBLIC_API_BASE_URL environment variable so the frontend and API can be
- * deployed independently. The repository does not document a local default, so
- * no fallback is hard-coded here.
- */
+export { RosterApiError };
 
 /**
- * Error thrown by the API client for non-2xx responses and missing
- * configuration. Carries the API error envelope when the server provides one.
+ * Sends an authenticated API request. When the access token has expired the
+ * first 401 triggers one refresh and the request is retried with the new
+ * token. A failed refresh clears the local session so `RequireAuth` can send
+ * the browser back to the login screen.
  */
-export class RosterApiError extends Error {
-  readonly code: string;
-  readonly status: number;
-  readonly details: Array<{ path: string; message: string }>;
-
-  constructor(message: string, options: {
-    code?: string;
-    status?: number;
-    details?: Array<{ path: string; message: string }>;
-  } = {}) {
-    super(message);
-    this.name = "RosterApiError";
-    this.code = options.code ?? "API_ERROR";
-    this.status = options.status ?? 0;
-    this.details = options.details ?? [];
-  }
-}
-
-function parseJsonBody<T>(response: Response): Promise<T> {
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("application/json")) {
-    return Promise.resolve(null as unknown as T);
-  }
-  return response.json() as Promise<T>;
-}
-
-function buildApiError(response: Response): Promise<RosterApiError> {
-  return parseJsonBody<{ error?: { code?: string; message?: string; details?: unknown } }>(response).then((body) => {
-    const error = body?.error;
-    return new RosterApiError(
-      (error && error.message) || `Request failed with status ${response.status}`,
-      {
-        code: (error && error.code) || "API_ERROR",
-        status: response.status,
-        details: Array.isArray(error?.details) ? error.details : [],
-      },
-    );
-  });
-}
-
-/**
- * Low-level request helper used by every API method. It centralises URL
- * building, non-2xx handling, the API error envelope and 204 handling so the
- * logic is not duplicated across components.
- */
-async function request<T>(
+export async function apiRequestWithAuth<T>(
   path: string,
-  options: RequestInit = {},
+  options: ApiRequestOptions = {},
 ): Promise<T> {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!apiBaseUrl) {
-    throw new RosterApiError(
-      "The API base URL is not configured. Set NEXT_PUBLIC_API_BASE_URL.",
-      { code: "NOT_CONFIGURED", status: 0 },
-    );
-  }
-
-  const url = `${apiBaseUrl}${path}`;
-  const controller = new AbortController();
-  const signal = options.signal ?? controller.signal;
-
-  let response: Response;
   try {
-    response = await fetch(url, { ...options, signal });
+    return await apiRequest<T>(path, {
+      ...options,
+      token: getAccessToken(),
+    });
   } catch (err) {
-    throw new RosterApiError(
-      err instanceof Error ? err.message : "Network request failed.",
-      { code: "NETWORK_ERROR", status: 0 },
-    );
-  }
+    if (!(err instanceof RosterApiError) || err.status !== 401) {
+      throw err;
+    }
 
-  // HTTP 204 has no body; do not attempt to parse JSON.
-  if (response.status === 204) {
-    return null as unknown as T;
-  }
+    const session = await refreshSession();
+    if (!session) throw err;
 
-  if (!response.ok) {
-    throw await buildApiError(response);
+    return apiRequest<T>(path, {
+      ...options,
+      token: session.access_token,
+    });
   }
-
-  return parseJsonBody<T>(response);
 }
 
 /**
@@ -109,9 +55,10 @@ export function fetchMonthlyRoster(
   month: string,
   signal?: AbortSignal,
 ): Promise<MonthlyRoster> {
-  return request<MonthlyRoster>(`/api/rosters/${encodeURIComponent(month)}`, {
-    signal,
-  });
+  return apiRequestWithAuth<MonthlyRoster>(
+    `/api/rosters/${encodeURIComponent(month)}`,
+    { signal },
+  );
 }
 
 export function createRosterEntry(
@@ -119,7 +66,7 @@ export function createRosterEntry(
   body: CreateRosterEntryRequest,
   signal?: AbortSignal,
 ): Promise<{ entry: unknown }> {
-  return request<{ entry: unknown }>(
+  return apiRequestWithAuth<{ entry: unknown }>(
     `/api/rosters/${encodeURIComponent(month)}/entries`,
     {
       method: "POST",
@@ -136,7 +83,7 @@ export function updateRosterEntry(
   body: UpdateRosterEntryRequest,
   signal?: AbortSignal,
 ): Promise<{ entry: unknown }> {
-  return request<{ entry: unknown }>(
+  return apiRequestWithAuth<{ entry: unknown }>(
     `/api/rosters/${encodeURIComponent(month)}/entries/${encodeURIComponent(entryId)}`,
     {
       method: "PATCH",
@@ -152,17 +99,21 @@ export function deleteRosterEntry(
   entryId: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  return request<void>(
+  return apiRequestWithAuth<void>(
     `/api/rosters/${encodeURIComponent(month)}/entries/${encodeURIComponent(entryId)}`,
     { method: "DELETE", signal },
   );
 }
 
 export function fetchHealth(signal?: AbortSignal): Promise<{ status: string }> {
-  return request<{ status: string }>("/health", { signal });
+  return apiRequest<{ status: string }>("/health", { token: null, signal });
 }
 
 /** Creates an AbortController whose signal can be passed to API calls. */
 export function createAbortController(): AbortController {
   return new AbortController();
 }
+
+/** Exposed for diagnostics and configuration errors. */
+export { getApiBaseUrl };
+export type { ApiRequestOptions };

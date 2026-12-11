@@ -81,6 +81,22 @@ record. They cannot write roster entries.
 The response shape is published in `docs/contracts/auth.schema.json`. JSON fields use
 snake_case to match the existing roster contracts.
 
+### Frontend integration
+
+- `/login` calls the login endpoint and keeps the returned access token in module
+  memory. The refresh token stays in the HttpOnly cookie.
+- `AuthProvider` attempts one refresh on load, so a returning browser is signed in
+  without re-entering credentials.
+- Authenticated requests send `credentials: "include"` and `Authorization: Bearer`.
+  A single `401` triggers one refresh and a retry; a failed refresh clears the local
+  session and redirects to `/login`.
+- `/roster` and `/account` are gated in the client. The gate is a user-experience
+  control; the API guard remains the security boundary.
+- `/account` lists active sessions, revokes individual sessions and signs out of every
+  session.
+- Roster write controls are shown only when the user has `roster:write`. Employees see
+  a read-only roster.
+
 ### Browser and security controls
 
 - CORS allows only configured origins and sends credentials.
@@ -104,9 +120,9 @@ snake_case to match the existing roster contracts.
 
 - Every authenticated request costs one session lookup and one user/role lookup. This is
   acceptable at the current scale and can be cached later.
-- The frontend must be updated in a later phase to send `credentials: "include"`, keep
-  the access token in memory, and call refresh on a 401. The API is ready; the frontend
-  is intentionally unchanged in this change.
+- The frontend now logs in, keeps the access token in memory, sends credentials and
+  refreshes on a 401. Client-side route gates improve the experience but do not replace
+  the API guards.
 - Seeding now requires `SEED_ADMIN_*` and `SEED_EMPLOYEE_*` environment variables. There
   are no hard-coded credentials.
 - `docs/contracts/auth.schema.json` is a contract change and needs approval from Tracks

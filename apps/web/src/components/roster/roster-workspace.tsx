@@ -44,6 +44,7 @@ import {
   updateRosterEntry,
 } from "@/lib/api/client";
 import type { RosterLocation } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth/provider";
 
 type RosterWorkspaceProps = {
   initialDate: string;
@@ -55,6 +56,8 @@ type SubmitStatus = "idle" | "submitting" | "submitted";
 const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
 
 export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
+  const { user, canWriteRoster } = useAuth();
+  const roleLabel = user?.role === "EMPLOYEE" ? "EMPLOYEE" : "ADMIN";
   const initialParts = parseIsoDate(initialDate);
   const [selectedDate, setSelectedDate] = useState(() =>
     initialParts
@@ -106,7 +109,8 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   canUndoRef.current = canUndo;
 
   const draftActions = draftState.actions;
-  const hasDrafts = draftCount(draftState) > 0;
+  const effectiveEditMode = canWriteRoster && editMode;
+  const hasDrafts = canWriteRoster && draftCount(draftState) > 0;
 
   const selectedParts = parseIsoDate(selectedDate) ?? FALLBACK_PARTS;
   const monthLabel = `${MONTH_LABELS[selectedParts.monthIndex]} ${selectedParts.year}`;
@@ -269,9 +273,10 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   );
 
   const handleToggleEditMode = useCallback(() => {
+    if (!canWriteRoster) return;
     setEditMode((prev) => !prev);
     setConflicts([]);
-  }, []);
+  }, [canWriteRoster]);
 
   const handleDiscardAll = useCallback(() => {
     setDraftState({ actions: [] });
@@ -287,6 +292,8 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
   // Submit all draft actions and capture reversal info for undo
   const handleSubmit = useCallback(async () => {
+    if (!canWriteRoster) return;
+
     const conflicts = validateDraft(draftState, view?.staff ?? [], allEntries);
     if (conflicts.length > 0) {
       setConflicts(conflicts);
@@ -370,7 +377,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       setConflicts([apiError.message]);
       setSubmitStatus("idle");
     }
-  }, [draftState, month, view, allEntries, fetchRoster]);
+  }, [canWriteRoster, draftState, month, view, allEntries, fetchRoster]);
 
   // Undo last submit via Cmd+Z / Ctrl+Z
   const handleUndo = useCallback(async () => {
@@ -423,7 +430,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
       const isMetaOrCtrl = event.metaKey || event.ctrlKey;
 
-      if (isMetaOrCtrl && event.key === "k") {
+      if (isMetaOrCtrl && event.key === "k" && canWriteRoster) {
         event.preventDefault();
         setEditMode((prev) => !prev);
         setConflicts([]);
@@ -442,13 +449,13 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [canWriteRoster]);
 
   if (status === "error") {
     return (
       <>
         <header className="page-heading">
-          <p className="eyebrow">ADMIN · DUTY ROSTER</p>
+          <p className="eyebrow">{roleLabel} · DUTY ROSTER</p>
           <h1>Duty roster</h1>
           <p className="page-heading-copy">
             Review the monthly roster and the date-wise duty arrangement.
@@ -488,7 +495,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     return (
       <>
         <header className="page-heading">
-          <p className="eyebrow">ADMIN · DUTY ROSTER</p>
+          <p className="eyebrow">{roleLabel} · DUTY ROSTER</p>
           <h1>Duty roster</h1>
           <p className="page-heading-copy">
             Review the monthly roster and the date-wise duty arrangement.
@@ -516,7 +523,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   return (
     <>
       <header className="page-heading">
-        <p className="eyebrow">ADMIN · DUTY ROSTER</p>
+        <p className="eyebrow">{roleLabel} · DUTY ROSTER</p>
         <h1>Duty roster</h1>
         <p className="page-heading-copy">
           Review the monthly roster and the date-wise duty arrangement.
@@ -569,19 +576,25 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         <div className="section-body">
           <div className="roster-toolbar">
             <div className="toolbar-left">
-              <EditModeToggle
-                enabled={editMode}
-                onChange={handleToggleEditMode}
-              />
-              <TemplatePicker
-                staff={view.staff}
-                selectedStaffId={selectedStaffId}
-                setSelectedStaffId={setSelectedStaffId}
-                onApplyTemplate={(staffId, date, location, duty) => {
-                  handleStageCreate(staffId, date, location, duty);
-                }}
-                selectedDate={selectedDate}
-              />
+              {canWriteRoster ? (
+                <>
+                  <EditModeToggle
+                    enabled={effectiveEditMode}
+                    onChange={handleToggleEditMode}
+                  />
+                  <TemplatePicker
+                    staff={view.staff}
+                    selectedStaffId={selectedStaffId}
+                    setSelectedStaffId={setSelectedStaffId}
+                    onApplyTemplate={(staffId, date, location, duty) => {
+                      handleStageCreate(staffId, date, location, duty);
+                    }}
+                    selectedDate={selectedDate}
+                  />
+                </>
+              ) : (
+                <span className="read-only-badge">Read-only access</span>
+              )}
             </div>
             <MonthYearPicker
               year={selectedParts.year}
@@ -594,9 +607,9 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
             </p>
           </div>
 
-          {hasDrafts && (
+          {canWriteRoster && hasDrafts && (
             <DraftBar
-              open={editMode}
+              open={effectiveEditMode}
               actions={draftActions}
               staff={view.staff}
               count={draftCount(draftState)}
@@ -624,7 +637,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               staff={view.staff}
               days={calendarDays}
               view={view}
-              editMode={editMode}
+              editMode={effectiveEditMode}
               draftActions={draftActions}
               onStageCreate={handleStageCreate}
               onStageUpdate={handleStageUpdate}
@@ -691,7 +704,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
           <DailyDutyBoard
             dateLabel={dateLabel}
             locations={locationsForDate}
-            editMode={editMode}
+            editMode={effectiveEditMode}
             draftActions={draftActions}
             onStageUpdate={handleStageUpdate}
             onStageDelete={handleStageDelete}
@@ -699,11 +712,13 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         </div>
       </section>
 
-      <Discoverability
-        editMode={editMode}
-        canUndo={canUndo}
-        onUndo={handleUndo}
-      />
+      {canWriteRoster ? (
+        <Discoverability
+          editMode={effectiveEditMode}
+          canUndo={canUndo}
+          onUndo={handleUndo}
+        />
+      ) : null}
     </>
   );
 }

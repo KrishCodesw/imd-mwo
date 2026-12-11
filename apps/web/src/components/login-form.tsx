@@ -1,78 +1,102 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { RosterApiError } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth/provider";
+import { validateLogin, type LoginFieldErrors } from "@/lib/auth/validation";
 
-type FieldErrors = {
-  identifier?: string;
-  password?: string;
-};
+const MAX_PASSWORD_LENGTH = 256;
 
-function validate(identifier: string, password: string): FieldErrors {
-  const errors: FieldErrors = {};
-  const trimmedIdentifier = identifier.trim();
-
-  if (!trimmedIdentifier) {
-    errors.identifier = "Enter your username or email.";
-  } else if (trimmedIdentifier.length < 3) {
-    errors.identifier = "Username or email must be at least 3 characters.";
+function describeError(err: unknown): string {
+  if (err instanceof RosterApiError) {
+    switch (err.code) {
+      case "INVALID_CREDENTIALS":
+        return "Email or password is incorrect.";
+      case "RATE_LIMITED":
+        return "Too many sign-in attempts. Please wait and try again.";
+      case "CSRF_ORIGIN_REJECTED":
+        return "This site is not allowed to sign in. Contact an administrator.";
+      case "NETWORK_ERROR":
+        return "Cannot reach the API. Check your connection and try again.";
+      case "NOT_CONFIGURED":
+        return "The API address is not configured.";
+      default:
+        return err.message;
+    }
   }
-
-  if (!password) {
-    errors.password = "Enter your password.";
-  } else if (password.length < 6) {
-    errors.password = "Password must be at least 6 characters.";
-  }
-
-  return errors;
+  return "Sign-in failed. Please try again.";
 }
 
 export function LoginForm() {
-  const [identifier, setIdentifier] = useState("");
+  const { status, login } = useAuth();
+  const router = useRouter();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<LoginFieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const busy = submitting || status === "loading";
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  // A returning browser may already have a valid refresh cookie.
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace("/roster");
+    }
+  }, [status, router]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (status !== "anonymous") return;
 
-    const nextErrors = validate(identifier, password);
+    const nextErrors = validateLogin(email, password);
     setErrors(nextErrors);
     setMessage(null);
 
     if (Object.keys(nextErrors).length > 0) return;
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      setErrors({ password: "Password is too long." });
+      return;
+    }
 
-    // Authentication is intentionally not implemented in this frontend build.
-    // Connect this submit handler to the approved admin session endpoint.
-    setMessage("Sign-in is not available in this build.");
+    setSubmitting(true);
+    try {
+      await login(email.trim(), password);
+      router.replace("/roster");
+      router.refresh();
+    } catch (err) {
+      setMessage(describeError(err));
+      setSubmitting(false);
+    }
   }
 
   return (
     <form className="login-form" onSubmit={handleSubmit} noValidate>
       <div className="form-field">
-        <label htmlFor="admin-identifier">Username or email</label>
+        <label htmlFor="admin-email">Email</label>
         <input
-          id="admin-identifier"
-          name="identifier"
-          type="text"
-          autoComplete="username"
-          value={identifier}
+          id="admin-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
           onChange={(event) => {
-            setIdentifier(event.target.value);
-            if (errors.identifier) {
-              setErrors((current) => ({ ...current, identifier: undefined }));
+            setEmail(event.target.value);
+            if (errors.email) {
+              setErrors((current) => ({ ...current, email: undefined }));
             }
           }}
-          aria-invalid={Boolean(errors.identifier)}
-          aria-describedby={
-            errors.identifier ? "admin-identifier-error" : undefined
-          }
-          placeholder="Enter admin username or email"
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? "admin-email-error" : undefined}
+          placeholder="name@mwo.local"
+          disabled={busy}
         />
-        {errors.identifier ? (
-          <p className="field-error" id="admin-identifier-error">
-            {errors.identifier}
+        {errors.email ? (
+          <p className="field-error" id="admin-email-error">
+            {errors.email}
           </p>
         ) : null}
       </div>
@@ -85,6 +109,7 @@ export function LoginForm() {
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
+            maxLength={MAX_PASSWORD_LENGTH}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
@@ -97,6 +122,7 @@ export function LoginForm() {
               errors.password ? "admin-password-error" : undefined
             }
             placeholder="Enter password"
+            disabled={busy}
           />
           <button
             className="password-toggle"
@@ -104,6 +130,7 @@ export function LoginForm() {
             onClick={() => setShowPassword((current) => !current)}
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
+            disabled={busy}
           >
             {showPassword ? "Hide" : "Show"}
           </button>
@@ -115,12 +142,20 @@ export function LoginForm() {
         ) : null}
       </div>
 
-      <button className="primary-button login-submit" type="submit">
-        Sign in
+      <button
+        className="primary-button login-submit"
+        type="submit"
+        disabled={busy}
+      >
+        {status === "loading"
+          ? "Checking session…"
+          : submitting
+            ? "Signing in…"
+            : "Sign in"}
       </button>
 
       {message ? (
-        <p className="form-notice" role="status">
+        <p className="form-notice" role="alert">
           {message}
         </p>
       ) : null}

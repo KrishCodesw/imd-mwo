@@ -20,7 +20,7 @@ export default function LoginPage() {
 
       <section className="login-panel" aria-labelledby="sign-in-heading">
         <div className="login-panel-heading">
-          <p className="eyebrow">ADMIN ACCESS</p>
+          <p className="eyebrow">STAFF ACCESS</p>
           <h2 id="sign-in-heading">Sign in</h2>
         </div>
 

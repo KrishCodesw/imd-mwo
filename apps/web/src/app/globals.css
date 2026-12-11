@@ -358,6 +358,47 @@ a {
   text-decoration: underline;
 }
 
+.account-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
+.account-meta strong {
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-meta small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.header-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.header-button:hover {
+  text-decoration: underline;
+}
+
+.header-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .workspace-shell {
   width: min(1440px, calc(100% - 48px));
   margin: 0 auto;
@@ -478,6 +519,26 @@ a {
 
 .daily-toolbar {
   justify-content: space-between;
+}
+
+.toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.read-only-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .control-field {
@@ -1585,6 +1646,150 @@ a {
   line-height: 1.6;
 }
 
+/* Account and sessions */
+
+.secondary-button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  border-color: #c4ced5;
+  background: var(--accent-soft);
+}
+
+.secondary-button:focus-visible {
+  outline: 2px solid rgba(35, 77, 104, 0.35);
+  outline-offset: 2px;
+}
+
+.secondary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.secondary-button--danger {
+  border-color: #e3c3c0;
+  color: #b42318;
+}
+
+.secondary-button--danger:hover {
+  border-color: #d8a9a4;
+  background: #fdf2f1;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.account-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.account-summary dt {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.account-summary dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.session-item:first-child {
+  padding-top: 0;
+}
+
+.session-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.session-meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.session-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.session-badge {
+  padding: 2px 7px;
+  border: 1px solid #cfe0e8;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.session-detail {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.session-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.app-footer a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.app-footer a:hover {
+  text-decoration: underline;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1644,6 +1849,19 @@ a {
 
   .app-header-actions {
     gap: 10px;
+  }
+
+  .account-meta {
+    display: none;
+  }
+
+  .account-summary {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .session-item {
+    flex-direction: column;
   }
 
   .page-heading {

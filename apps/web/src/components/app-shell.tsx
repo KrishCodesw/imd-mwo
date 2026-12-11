@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { Brand } from "@/components/brand";
 
 type AppShellProps = {
@@ -12,18 +13,16 @@ export function AppShell({ children }: AppShellProps) {
       <header className="app-header">
         <div className="app-header-inner">
           <Brand href="/roster" />
-          <div className="app-header-actions">
-            <Link className="header-link" href="/login">
-              Admin login
-            </Link>
-          </div>
+          <AccountMenu />
         </div>
       </header>
 
       <main className="workspace-shell app-main">{children}</main>
 
       <footer className="workspace-shell app-footer">
-        <span>MWO Duty Roster System</span>
+        <span>
+          MWO Duty Roster System · <Link href="/account">Account</Link>
+        </span>
       </footer>
     </div>
   );

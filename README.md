@@ -102,9 +102,27 @@ Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
 
 The health route checks API liveness only. It does not confirm database readiness. Roster rules remain unconfirmed in `docs/rules.md`; do not treat sample data as operational policy.
 
+## Signing in
+
+The frontend signs in against the API with email and password. There is no public
+registration: accounts are created by the seed from `SEED_ADMIN_*` and
+`SEED_EMPLOYEE_*`.
+
+- `/login` issues a short-lived access token and sets an HttpOnly refresh cookie.
+- The access token stays in memory; a page reload restores the session from the
+  refresh cookie.
+- `/roster` requires a session. Admins can use the staged edit flow; employees
+  have read-only access.
+- `/account` lists active sessions, revokes individual sessions and signs out of
+  every session.
+
+The refresh cookie is scoped to `/api/auth` and is sent with credentials. Set
+`CORS_ORIGIN` to the frontend origin and keep the frontend and API on the same
+site (for example both on `localhost` in development).
+
 ## Frontend write operations
 
-The roster UI (`/roster`) now supports create, update, and delete through a staged draft flow:
+Admins with `roster:write` can create, update, and delete through a staged draft flow on `/roster`:
 
 - Toggle **Edit mode** on the roster page.
 - Click any duty cell → choose a duty code chip (`M`, `E`, `N`, `OFF`) or delete (`✕`).
