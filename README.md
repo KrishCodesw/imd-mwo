@@ -139,5 +139,5 @@ Admins with `roster:write` can create, update, and delete through a staged draft
 - Branch names use the track letter and topic, for example `a/roster-api`, `b/roster-grid` and `c/validation`.
 - Every pull request needs one review from another track. Rotation: A reviews B, B reviews C, C reviews A.
 - Shared contract changes need approval from all three tracks.
-- Do not invent operational rules. The Confirmed table in `docs/rules.md` is the only source for rules.
+- Do not invent operational rules. Use `docs/rules.md` as the single rules register. Check both Status and Authority: `OBSERVED`, `PROPOSED` and `UNRESOLVED` entries are not MWO policy, and a project-level `CONFIRMED` decision is not an MWO confirmation.
 - Done means: CI passes, tests pass, docs are updated and the pull request is merged.
