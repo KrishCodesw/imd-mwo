@@ -1,16 +1,11 @@
-import { z } from "zod";
 import { buildApp } from "./app.js";
+import { loadConfig } from "./config.js";
 
-const envSchema = z.object({
-  HOST: z.string().default("0.0.0.0"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-});
-
-const env = envSchema.parse(process.env);
-const app = buildApp();
+const config = loadConfig();
+const app = buildApp({ config });
 
 try {
-  await app.listen({ host: env.HOST, port: env.PORT });
+  await app.listen({ host: config.host, port: config.port });
 } catch (error) {
   app.log.error(error);
   process.exitCode = 1;

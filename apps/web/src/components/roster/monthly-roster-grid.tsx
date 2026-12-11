@@ -1,0 +1,124 @@
+"use client";
+
+import type { CalendarDay } from "@/lib/roster/calendar";
+import type {
+  MonthlyRosterView,
+  RosterEntryView,
+} from "@/lib/roster/adapter";
+import { getEntriesByStaffAndDate } from "@/lib/roster/adapter";
+import { EditableCell } from "@/components/roster/editable-cell";
+import type { DraftAction } from "@/lib/roster/draft";
+import type { RosterLocation } from "@/lib/api/types";
+
+type MonthlyRosterGridProps = {
+  monthLabel: string;
+  staff: MonthlyRosterView["staff"];
+  days: CalendarDay[];
+  view: MonthlyRosterView;
+  editMode: boolean;
+  draftActions: DraftAction[];
+  onStageCreate: (
+    staffId: string,
+    date: string,
+    location: RosterLocation,
+    duty: string,
+  ) => void;
+  onStageUpdate: (
+    entryId: string,
+    duty: string,
+    location?: RosterLocation,
+  ) => void;
+  onStageDelete: (entryId: string) => void;
+};
+
+function cellEntries(
+  view: MonthlyRosterView,
+  staffId: string,
+  date: string,
+): RosterEntryView[] {
+  return getEntriesByStaffAndDate(view, staffId, date);
+}
+
+export function MonthlyRosterGrid({
+  monthLabel,
+  staff,
+  days,
+  view,
+  editMode,
+  draftActions,
+  onStageCreate,
+  onStageUpdate,
+  onStageDelete,
+}: MonthlyRosterGridProps) {
+  if (staff.length === 0) {
+    return (
+      <p className="empty-state">
+        No staff members have roster entries in {monthLabel}.
+      </p>
+    );
+  }
+
+  return (
+    <div className="roster-grid-wrap">
+      <div
+        className="roster-scroll"
+        role="region"
+        aria-label={`Monthly duty roster, ${monthLabel}`}
+        tabIndex={0}
+      >
+        <table className="roster-table">
+          <caption className="sr-only">
+            Monthly duty roster, {monthLabel}
+          </caption>
+          <thead>
+            <tr>
+              <th className="official-column" scope="col">
+                Staff
+              </th>
+              {days.map((day) => (
+                <th
+                  className={day.isWeekend ? "date-column is-weekend" : "date-column"}
+                  key={day.date}
+                  scope="col"
+                  title={`${day.weekday}, ${day.day} ${monthLabel}`}
+                >
+                  <span className="date-number">{day.day}</span>
+                  <span className="date-weekday">{day.weekday}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {staff.map((member) => (
+              <tr key={member.staffId}>
+                <th className="official-column" scope="row">
+                  <span className="official-name">{member.name}</span>
+                  <span className="official-designation">
+                    {member.designation}
+                  </span>
+                </th>
+                {days.map((day) => {
+                  const entries = cellEntries(view, member.staffId, day.date);
+                  return (
+                    <EditableCell
+                      key={`${member.staffId}-${day.date}`}
+                      staffId={member.staffId}
+                      staffName={member.name}
+                      date={day.date}
+                      entries={entries}
+                      draftActions={draftActions}
+                      editMode={editMode}
+                      onStageCreate={onStageCreate}
+                      onStageUpdate={onStageUpdate}
+                      onStageDelete={onStageDelete}
+                    />
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

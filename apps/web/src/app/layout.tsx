@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AuthProvider } from "@/lib/auth/provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MWO Duty Roster",
+  title: {
+    default: "MWO Duty Roster",
+    template: "%s | MWO Duty Roster",
+  },
   description: "Duty roster management for MWO Mumbai.",
 };
 
@@ -14,7 +18,9 @@ type RootLayoutProps = Readonly<{
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

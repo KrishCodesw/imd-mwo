@@ -1,0 +1,119 @@
+"use client";
+
+import {
+  apiRequest,
+  getApiBaseUrl,
+  RosterApiError,
+  type ApiRequestOptions,
+} from "./request";
+import { refreshSession } from "@/lib/auth/session";
+import { getAccessToken } from "@/lib/auth/store";
+import type {
+  CreateRosterEntryRequest,
+  MonthlyRoster,
+  UpdateRosterEntryRequest,
+} from "./types";
+
+export { RosterApiError };
+
+/**
+ * Sends an authenticated API request. When the access token has expired the
+ * first 401 triggers one refresh and the request is retried with the new
+ * token. A failed refresh clears the local session so `RequireAuth` can send
+ * the browser back to the login screen.
+ */
+export async function apiRequestWithAuth<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  try {
+    return await apiRequest<T>(path, {
+      ...options,
+      token: getAccessToken(),
+    });
+  } catch (err) {
+    if (!(err instanceof RosterApiError) || err.status !== 401) {
+      throw err;
+    }
+
+    const session = await refreshSession();
+    if (!session) throw err;
+
+    return apiRequest<T>(path, {
+      ...options,
+      token: session.access_token,
+    });
+  }
+}
+
+/**
+ * Abortable monthly roster fetch. Returns the parsed MonthlyRoster.
+ * Callers pass an AbortController signal so stale requests are cancelled when
+ * the selected month changes.
+ */
+export function fetchMonthlyRoster(
+  month: string,
+  signal?: AbortSignal,
+): Promise<MonthlyRoster> {
+  return apiRequestWithAuth<MonthlyRoster>(
+    `/api/rosters/${encodeURIComponent(month)}`,
+    { signal },
+  );
+}
+
+export function createRosterEntry(
+  month: string,
+  body: CreateRosterEntryRequest,
+  signal?: AbortSignal,
+): Promise<{ entry: unknown }> {
+  return apiRequestWithAuth<{ entry: unknown }>(
+    `/api/rosters/${encodeURIComponent(month)}/entries`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    },
+  );
+}
+
+export function updateRosterEntry(
+  month: string,
+  entryId: string,
+  body: UpdateRosterEntryRequest,
+  signal?: AbortSignal,
+): Promise<{ entry: unknown }> {
+  return apiRequestWithAuth<{ entry: unknown }>(
+    `/api/rosters/${encodeURIComponent(month)}/entries/${encodeURIComponent(entryId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    },
+  );
+}
+
+export function deleteRosterEntry(
+  month: string,
+  entryId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  return apiRequestWithAuth<void>(
+    `/api/rosters/${encodeURIComponent(month)}/entries/${encodeURIComponent(entryId)}`,
+    { method: "DELETE", signal },
+  );
+}
+
+export function fetchHealth(signal?: AbortSignal): Promise<{ status: string }> {
+  return apiRequest<{ status: string }>("/health", { token: null, signal });
+}
+
+/** Creates an AbortController whose signal can be passed to API calls. */
+export function createAbortController(): AbortController {
+  return new AbortController();
+}
+
+/** Exposed for diagnostics and configuration errors. */
+export { getApiBaseUrl };
+export type { ApiRequestOptions };

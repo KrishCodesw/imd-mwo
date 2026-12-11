@@ -1,5 +1,4 @@
 # MWO Duty Roster System
-
 A web app for MWO Mumbai. It will replace the daily manual Excel "Duty Arrangement" sheets with a default roster, admin edits, leave and attendance, staffing checks, cover suggestions, generated duty arrangement sheets and notifications.
 
 The system suggests changes. An admin must approve each change before it affects the live roster or reaches staff.
@@ -40,6 +39,7 @@ See [team ownership](docs/team-ownership.md) and [Phase 0 status](docs/phase-0.m
 | Local services | Docker Compose |
 | CI/CD | GitHub Actions |
 | Package manager | npm workspaces |
+| Fonts | Noto Sans |
 
 The project uses TypeScript. The OR-Tools TypeScript package is not approved for production use yet. Track C must complete the proof of concept and record a go/no-go decision.
 
@@ -47,14 +47,24 @@ See [decision 0001](docs/decisions/0001-stack.md).
 
 ## Local development
 
-Requirements: Node.js 22+, npm and Docker.
+Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
 
-1. Copy `.env.example` to `.env`.
-2. Start PostgreSQL:
+1. Copy `.env.example` to `.env` and fill in any required values.
 
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start PostgreSQL (choose one):
+
+   **Option A — Docker:**
    ```bash
    docker compose up -d db
    ```
+
+   **Option B — Local PostgreSQL:**
+   Install PostgreSQL 18+, create a `roster` database and user, then point
+   `DATABASE_URL` in `.env` at your local instance (default port 5432).
 
 3. Install JavaScript dependencies:
 
@@ -62,17 +72,25 @@ Requirements: Node.js 22+, npm and Docker.
    npm install
    ```
 
-4. Generate the Prisma client:
+4. Generate the Prisma client, apply migrations and seed the sample rosters and
+   development accounts:
 
    ```bash
    npm run prisma:generate
+   npm run prisma:migrate:deploy --workspace @imd-mwo/api
+   npm run db:seed --workspace @imd-mwo/api
    ```
+
+   Fill in `ACCESS_TOKEN_SECRET`, `SEED_ADMIN_*` and `SEED_EMPLOYEE_*` in `.env` first.
+   The sample values are for local development only.
 
 5. Start the API:
 
    ```bash
    npm run dev:api
    ```
+
+   The API loads root `.env` automatically via `--env-file-if-exists`.
 
 6. Start the frontend in another terminal:
 
@@ -82,7 +100,37 @@ Requirements: Node.js 22+, npm and Docker.
 
 7. Check the API at `http://localhost:4000/health`. Open API docs at `http://localhost:4000/docs`. Open the frontend at `http://localhost:3000`.
 
-The health route checks API liveness only. It does not confirm database readiness. No MWO-specific tables or roster rules are included in this foundation.
+The health route checks API liveness only. It does not confirm database readiness. Roster rules remain unconfirmed in `docs/rules.md`; do not treat sample data as operational policy.
+
+## Signing in
+
+The frontend signs in against the API with email and password. There is no public
+registration: accounts are created by the seed from `SEED_ADMIN_*` and
+`SEED_EMPLOYEE_*`.
+
+- `/login` issues a short-lived access token and sets an HttpOnly refresh cookie.
+- The access token stays in memory; a page reload restores the session from the
+  refresh cookie.
+- `/roster` requires a session. Admins can use the staged edit flow; employees
+  have read-only access.
+- `/account` lists active sessions, revokes individual sessions and signs out of
+  every session.
+
+The refresh cookie is scoped to `/api/auth` and is sent with credentials. Set
+`CORS_ORIGIN` to the frontend origin and keep the frontend and API on the same
+site (for example both on `localhost` in development).
+
+## Frontend write operations
+
+Admins with `roster:write` can create, update, and delete through a staged draft flow on `/roster`:
+
+- Toggle **Edit mode** on the roster page.
+- Click any duty cell → choose a duty code chip (`M`, `E`, `N`, `OFF`) or delete (`✕`).
+- Changes stage as **amber** pending items and appear in the **Draft Bar** side panel.
+- Click **Submit changes** to write all staged entries to the Fastify API at once.
+- An **Undo** toast appears for 5 seconds after submit.
+- Drafts persist to `localStorage` (24-hour TTL, per month) so they survive refreshes.
+- Nothing is written to the API until you explicitly submit; nothing is shown as live until submitted.
 
 ## Working rules
 
