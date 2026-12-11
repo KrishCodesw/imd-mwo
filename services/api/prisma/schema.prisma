@@ -15,12 +15,13 @@ enum RosterEntrySource {
 }
 
 model Staff {
-  id          String        @id
-  name        String
-  designation String
-  groupName   String        @map("group_name")
-  active      Boolean       @default(true)
+  id            String        @id
+  name          String
+  designation   String
+  groupName     String        @map("group_name")
+  active        Boolean       @default(true)
   rosterEntries RosterEntry[]
+  user          User?
 
   @@map("staff")
 }
@@ -37,4 +38,72 @@ model RosterEntry {
   @@index([date, location])
   @@index([staffId, date])
   @@map("roster_entries")
+}
+
+model Role {
+  key         String           @id
+  name        String
+  description String?
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key         String           @id
+  description String?
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleKey       String     @map("role_key")
+  permissionKey String     @map("permission_key")
+  role          Role       @relation(fields: [roleKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([roleKey, permissionKey])
+  @@map("role_permissions")
+}
+
+model User {
+  id              String        @id @default(cuid())
+  email           String        @unique
+  passwordHash    String?       @map("password_hash")
+  name            String?
+  roleKey         String        @map("role_key")
+  staffId         String?       @unique @map("staff_id")
+  isActive        Boolean       @default(true) @map("is_active")
+  emailVerifiedAt DateTime?     @map("email_verified_at")
+  lastLoginAt     DateTime?     @map("last_login_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  role            Role          @relation(fields: [roleKey], references: [key], onDelete: Restrict, onUpdate: Cascade)
+  staff           Staff?        @relation(fields: [staffId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  sessions        AuthSession[]
+
+  @@index([roleKey])
+  @@map("users")
+}
+
+model AuthSession {
+  id                  String    @id @default(cuid())
+  userId              String    @map("user_id")
+  tokenHash           String    @unique @map("token_hash")
+  familyId            String    @map("family_id")
+  expiresAt           DateTime  @map("expires_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  lastUsedAt          DateTime? @map("last_used_at")
+  revokedAt           DateTime? @map("revoked_at")
+  revokedReason       String?   @map("revoked_reason")
+  replacedBySessionId String?   @map("replaced_by_session_id")
+  userAgent           String?   @map("user_agent")
+  ipAddress           String?   @map("ip_address")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([familyId])
+  @@map("auth_sessions")
 }

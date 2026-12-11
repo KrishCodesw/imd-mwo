@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { PrismaClient, type Prisma, type RosterEntrySource } from "@prisma/client";
+import { loadSeedAuthConfig, seedAuth } from "./auth/seed.js";
 
 type SeedStaff = {
   name: string;
@@ -80,6 +81,7 @@ export async function seedFromFiles(prisma: PrismaClient) {
     new URL("../../../seed/sample_duty_arrangements.json", import.meta.url),
   );
   await seedDatabase(prisma, staff, arrangements);
+  await seedAuth(prisma, loadSeedAuthConfig());
 }
 
 async function main() {

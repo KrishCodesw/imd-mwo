@@ -62,11 +62,17 @@ Requirements: Node.js 22+, npm and Docker.
    npm install
    ```
 
-4. Generate the Prisma client:
+4. Generate the Prisma client, apply migrations and seed the sample rosters and
+   development accounts:
 
    ```bash
    npm run prisma:generate
+   npm run prisma:migrate:deploy --workspace @imd-mwo/api
+   npm run db:seed --workspace @imd-mwo/api
    ```
+
+   Fill in `ACCESS_TOKEN_SECRET`, `SEED_ADMIN_*` and `SEED_EMPLOYEE_*` in `.env` first.
+   The sample values are for local development only.
 
 5. Start the API:
 
@@ -82,7 +88,7 @@ Requirements: Node.js 22+, npm and Docker.
 
 7. Check the API at `http://localhost:4000/health`. Open API docs at `http://localhost:4000/docs`. Open the frontend at `http://localhost:3000`.
 
-The health route checks API liveness only. It does not confirm database readiness. No MWO-specific tables or roster rules are included in this foundation.
+The health route checks API liveness only. It does not confirm database readiness. Roster rules remain unconfirmed in `docs/rules.md`; do not treat sample data as operational policy.
 
 ## Working rules
 

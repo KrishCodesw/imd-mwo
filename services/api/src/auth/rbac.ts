@@ -1,0 +1,37 @@
+export const ROLES = {
+  ADMIN: "ADMIN",
+  EMPLOYEE: "EMPLOYEE",
+} as const;
+
+export type RoleKey = (typeof ROLES)[keyof typeof ROLES];
+
+export const PERMISSIONS = {
+  ROSTER_READ: "roster:read",
+  ROSTER_WRITE: "roster:write",
+  STAFF_READ: "staff:read",
+  STAFF_READ_SELF: "staff:read:self",
+  SESSION_MANAGE_SELF: "session:manage:self",
+  SESSION_MANAGE_ANY: "session:manage:any",
+  USER_MANAGE: "user:manage",
+} as const;
+
+export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
+  [ROLES.ADMIN]: Object.values(PERMISSIONS),
+  [ROLES.EMPLOYEE]: [
+    PERMISSIONS.ROSTER_READ,
+    PERMISSIONS.STAFF_READ_SELF,
+    PERMISSIONS.SESSION_MANAGE_SELF,
+  ],
+};
+
+export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
+  [PERMISSIONS.ROSTER_READ]: "Read duty rosters.",
+  [PERMISSIONS.ROSTER_WRITE]: "Create, update and delete roster entries.",
+  [PERMISSIONS.STAFF_READ]: "Read any staff member's roster.",
+  [PERMISSIONS.STAFF_READ_SELF]: "Read the signed-in employee's own roster.",
+  [PERMISSIONS.SESSION_MANAGE_SELF]: "View and revoke the signed-in user's sessions.",
+  [PERMISSIONS.SESSION_MANAGE_ANY]: "View and revoke another user's sessions.",
+  [PERMISSIONS.USER_MANAGE]: "Administrative user management.",
+};

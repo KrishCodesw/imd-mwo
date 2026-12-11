@@ -1,6 +1,9 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import type { AuthGuards } from "./auth/guards.js";
+import { PERMISSIONS } from "./auth/rbac.js";
+import { sendError } from "./http/errors.js";
 
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "month must use YYYY-MM");
 const isoDateSchema = z.string().refine((value) => {
@@ -116,17 +119,19 @@ function isRecordNotFound(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
 }
 
-export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient) {
+export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient, guards: AuthGuards) {
   app.get("/api/rosters/:month", {
     schema: {
       tags: ["Roster"],
       summary: "Get the roster for a month",
+      security: [{ bearerAuth: [] }],
       params: {
         type: "object",
         required: ["month"],
         properties: { month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } },
       },
     },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.ROSTER_READ)],
   }, async (request, reply) => {
     const params = monthParamsSchema.safeParse(request.params);
     if (!params.success) return sendValidationError(reply, params.error.issues);
@@ -144,6 +149,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
     schema: {
       tags: ["Roster"],
       summary: "Get one staff member's roster for a month",
+      security: [{ bearerAuth: [] }],
       params: {
         type: "object",
         required: ["staffId"],
@@ -155,11 +161,18 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
         properties: { month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } },
       },
     },
+    preHandler: [guards.authenticate],
   }, async (request, reply) => {
     const params = staffParamsSchema.safeParse(request.params);
     if (!params.success) return sendValidationError(reply, params.error.issues);
     const query = staffRosterQuerySchema.safeParse(request.query);
     if (!query.success) return sendValidationError(reply, query.error.issues);
+
+    const auth = request.auth!;
+    const canReadAnyStaff = auth.user.permissions.includes(PERMISSIONS.STAFF_READ);
+    if (!canReadAnyStaff && auth.user.staffId !== params.data.staffId) {
+      return sendError(reply, 403, "FORBIDDEN", "You do not have permission to perform this action.");
+    }
 
     const staff = await prisma.staff.findUnique({ where: { id: params.data.staffId } });
     if (!staff) return sendNotFound(reply, "STAFF_NOT_FOUND", "The staff member does not exist.");
@@ -180,6 +193,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
     schema: {
       tags: ["Roster"],
       summary: "Add an admin roster override",
+      security: [{ bearerAuth: [] }],
       params: {
         type: "object",
         required: ["month"],
@@ -197,6 +211,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
         },
       },
     },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.ROSTER_WRITE)],
   }, async (request, reply) => {
     const params = monthParamsSchema.safeParse(request.params);
     if (!params.success) return sendValidationError(reply, params.error.issues);
@@ -228,6 +243,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
     schema: {
       tags: ["Roster"],
       summary: "Update an admin roster override",
+      security: [{ bearerAuth: [] }],
       params: {
         type: "object",
         required: ["month", "entryId"],
@@ -246,6 +262,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
         },
       },
     },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.ROSTER_WRITE)],
   }, async (request, reply) => {
     const params = z.object({ month: monthSchema, entryId: z.string().min(1) }).safeParse(request.params);
     if (!params.success) return sendValidationError(reply, params.error.issues);
@@ -275,6 +292,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
     schema: {
       tags: ["Roster"],
       summary: "Remove a roster entry",
+      security: [{ bearerAuth: [] }],
       params: {
         type: "object",
         required: ["month", "entryId"],
@@ -284,6 +302,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient)
         },
       },
     },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.ROSTER_WRITE)],
   }, async (request, reply) => {
     const params = z.object({ month: monthSchema, entryId: z.string().min(1) }).safeParse(request.params);
     if (!params.success) return sendValidationError(reply, params.error.issues);
