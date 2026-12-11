@@ -14,6 +14,7 @@ type DraftBarProps = {
   onDiscardAll: () => void;
   onRemoveAction: (identity: string) => void;
   submitting: boolean;
+  success: boolean;
   onClose: () => void;
 };
 
@@ -78,6 +79,7 @@ export function DraftBar({
   onDiscardAll,
   onRemoveAction,
   submitting,
+  success,
   onClose,
 }: DraftBarProps) {
   const handleSubmit = useCallback(() => {
@@ -136,11 +138,13 @@ export function DraftBar({
         </button>
         <button
           type="button"
-          className="draft-bar-button draft-bar-button--submit"
+          className={`draft-bar-button draft-bar-button--submit ${
+            success ? "success" : ""
+          }`}
           onClick={handleSubmit}
           disabled={submitting || count === 0}
         >
-          {submitting ? "Submitting…" : "Submit changes"}
+          {submitting ? "Submitting…" : success ? "Submitted ✓" : "Submit changes"}
         </button>
       </div>
     </aside>

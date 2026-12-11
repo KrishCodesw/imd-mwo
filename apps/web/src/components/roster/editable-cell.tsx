@@ -95,7 +95,10 @@ export function EditableCell({
                   <span className="duty-cell-state">Pending delete</span>
                 ) : null}
                 {editOpen && !pendingDelete ? (
-                  <div className="duty-cell-chips" aria-label="Choose duty code">
+                  <div
+                    className="duty-cell-chips duty-cell-chips--open"
+                    aria-label="Choose duty code"
+                  >
                     {DUTY_OPTIONS.map((option) => (
                       <button
                         type="button"
@@ -198,7 +201,7 @@ export function EditableCell({
               {adding ? "Cancel add" : "+ Add"}
             </button>
             {adding ? (
-              <div className="duty-cell-add-panel">
+              <div className="duty-cell-add-panel duty-cell-add-panel--open">
                 <label className="duty-cell-location-picker">
                   Location
                   <select

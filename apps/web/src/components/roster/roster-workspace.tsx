@@ -361,8 +361,13 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         setDraftState({ actions: [] });
         setSubmittedActions(undoInfo);
         setSubmitStatus("submitted");
-        setEditMode(false);
         setConflicts([]);
+
+        // Keep the success state visible briefly before exiting edit mode.
+        setTimeout(() => {
+          setEditMode(false);
+          setSubmitStatus("idle");
+        }, 800);
 
         const refreshController = createAbortController();
         fetchRoster(month, refreshController.signal).catch(() => {
@@ -618,7 +623,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       )}
 
       <section
-        className="workspace-section"
+        className="workspace-section fade-section"
         aria-labelledby="monthly-roster-heading"
       >
         <div className="section-heading">
@@ -680,6 +685,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               onDiscardAll={handleDiscardAll}
               onRemoveAction={handleRemoveDraft}
               submitting={submitStatus === "submitting"}
+              success={submitStatus === "submitted"}
               onClose={() => setEditMode(false)}
             />
           )}
@@ -712,7 +718,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       </section>
 
       <section
-        className="workspace-section"
+        className="workspace-section fade-section"
         aria-labelledby="daily-duty-heading"
       >
         <div className="section-heading">

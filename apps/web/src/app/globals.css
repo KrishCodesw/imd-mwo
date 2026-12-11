@@ -115,6 +115,110 @@ button:active {
   transform: scale(0.98);
 }
 
+/* --- Smooth interaction animations --- */
+
+/* Chips panel pop-in when a cell is edited */
+
+.duty-cell-chips--open {
+  animation: chips-fade 0.15s ease-out;
+}
+
+@keyframes chips-fade {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Add panel pop-in when + Add is opened */
+
+.duty-cell-add-panel--open {
+  animation: add-panel-fade 0.15s ease-out;
+}
+
+@keyframes add-panel-fade {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Staged entry gentle persistent pulse */
+
+.duty-cell-item--staged {
+  animation: staged-glow 2.5s ease-in-out infinite;
+}
+
+@keyframes staged-glow {
+  0%,
+  100% {
+    background: #fff8ed;
+    outline-color: #e2bd78;
+  }
+  50% {
+    background: #fff3d6;
+    outline-color: #d9a443;
+  }
+}
+
+/* Pending delete subtle fade */
+
+.duty-cell-item--pending-delete {
+  animation: delete-fade 0.4s ease-out;
+}
+
+@keyframes delete-fade {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+}
+
+/* Edit mode toggle pulse when active */
+
+.edit-mode-button--on {
+  animation: edit-on-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes edit-on-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(35, 77, 104, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(35, 77, 104, 0.18);
+  }
+}
+
+/* Section fade-in on mount */
+
+.fade-section {
+  animation: section-fade 0.35s ease-out;
+}
+
+@keyframes section-fade {
+  from {
+    opacity: 0;
+    transform: translatey(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translatey(0);
+  }
+}
+
 /* Discover hint appear */
 
 .discover-hint {
