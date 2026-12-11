@@ -2,13 +2,16 @@ import { execFileSync } from "node:child_process";
 import { describe, it, beforeAll, afterAll, expect } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app.js";
+import { testConfig } from "./test-config.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!testDatabaseUrl);
+const config = testConfig();
 
 let prisma: PrismaClient | undefined;
 let app: ReturnType<typeof buildApp> | undefined;
 let runSeed: (() => void) | undefined;
+let adminHeaders: { authorization: string };
 
 integration("roster API PostgreSQL integration", () => {
   beforeAll(async () => {
@@ -18,6 +21,11 @@ integration("roster API PostgreSQL integration", () => {
     }
 
     process.env.DATABASE_URL = testDatabaseUrl;
+    process.env.SEED_ADMIN_EMAIL = "admin@test.local";
+    process.env.SEED_ADMIN_PASSWORD = "test-admin-password";
+    process.env.SEED_EMPLOYEE_EMAIL = "employee@test.local";
+    process.env.SEED_EMPLOYEE_PASSWORD = "test-employee-password";
+    process.env.SEED_EMPLOYEE_STAFF_ID = "aarti-thakur";
     const repoRoot = new URL("../../..", import.meta.url);
     const npmCli = process.env.npm_execpath;
     if (!npmCli) throw new Error("Run integration tests through npm so npm_execpath is available.");
@@ -36,13 +44,30 @@ integration("roster API PostgreSQL integration", () => {
     runSeed();
 
     prisma = new PrismaClient();
-    app = buildApp({ prisma });
+    app = buildApp({ prisma, config });
     await app.ready();
+
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { "content-type": "application/json" },
+      payload: { email: "admin@test.local", password: "test-admin-password" },
+    });
+    if (login.statusCode !== 200) throw new Error("Admin login for integration tests failed: " + login.body);
+    adminHeaders = { authorization: "Bearer " + login.json().access_token };
   }, 120_000);
 
   afterAll(async () => {
     await app?.close();
     await prisma?.$disconnect();
+  });
+
+  it("rejects unauthenticated roster reads", async () => {
+    const response = await app!.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10",
+    });
+    expect(response.statusCode).toBe(401);
   });
 
   it("reads seeded rosters by month and staff and preserves same-day cover duties", async () => {
@@ -51,6 +76,7 @@ integration("roster API PostgreSQL integration", () => {
     const monthResponse = await api.inject({
       method: "GET",
       url: "/api/rosters/2026-10",
+      headers: adminHeaders,
     });
     expect(monthResponse.statusCode).toBe(200);
 
@@ -86,6 +112,7 @@ integration("roster API PostgreSQL integration", () => {
     const staffResponse = await api.inject({
       method: "GET",
       url: "/api/staff/avinash-sarvekar/roster?month=2026-10",
+      headers: adminHeaders,
     });
     expect(staffResponse.statusCode).toBe(200);
     const staffEntries = staffResponse.json().days
@@ -109,6 +136,7 @@ integration("roster API PostgreSQL integration", () => {
     const createResponse = await api.inject({
       method: "POST",
       url: "/api/rosters/2026-12/entries",
+      headers: adminHeaders,
       payload: {
         staff_id: "aarti-thakur",
         date: "2026-12-17",
@@ -123,6 +151,7 @@ integration("roster API PostgreSQL integration", () => {
     const updateResponse = await api.inject({
       method: "PATCH",
       url: `/api/rosters/2026-12/entries/${entryId}`,
+      headers: adminHeaders,
       payload: { duty: "UPDATED" },
     });
     expect(updateResponse.statusCode).toBe(200);
@@ -131,6 +160,7 @@ integration("roster API PostgreSQL integration", () => {
     const deleteResponse = await api.inject({
       method: "DELETE",
       url: `/api/rosters/2026-12/entries/${entryId}`,
+      headers: adminHeaders,
     });
     expect(deleteResponse.statusCode).toBe(204);
     expect(await db.rosterEntry.findUnique({ where: { id: entryId } })).toBeNull();
@@ -141,6 +171,7 @@ integration("roster API PostgreSQL integration", () => {
     const invalidResponse = await api.inject({
       method: "GET",
       url: "/api/rosters/2026-13",
+      headers: adminHeaders,
     });
     expect(invalidResponse.statusCode).toBe(400);
     expect(invalidResponse.json().error.code).toBe("VALIDATION_ERROR");
@@ -151,6 +182,7 @@ integration("roster API PostgreSQL integration", () => {
     const missingStaffResponse = await api.inject({
       method: "GET",
       url: "/api/staff/not-a-real-staff-member/roster?month=2026-10",
+      headers: adminHeaders,
     });
     expect(missingStaffResponse.statusCode).toBe(404);
     expect(missingStaffResponse.json().error.code).toBe("STAFF_NOT_FOUND");

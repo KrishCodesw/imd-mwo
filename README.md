@@ -72,11 +72,17 @@ Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
    npm install
    ```
 
-4. Generate the Prisma client:
+4. Generate the Prisma client, apply migrations and seed the sample rosters and
+   development accounts:
 
    ```bash
    npm run prisma:generate
+   npm run prisma:migrate:deploy --workspace @imd-mwo/api
+   npm run db:seed --workspace @imd-mwo/api
    ```
+
+   Fill in `ACCESS_TOKEN_SECRET`, `SEED_ADMIN_*` and `SEED_EMPLOYEE_*` in `.env` first.
+   The sample values are for local development only.
 
 5. Start the API:
 
@@ -94,7 +100,7 @@ Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
 
 7. Check the API at `http://localhost:4000/health`. Open API docs at `http://localhost:4000/docs`. Open the frontend at `http://localhost:3000`.
 
-The health route checks API liveness only. It does not confirm database readiness. No MWO-specific tables or roster rules are included in this foundation.
+The health route checks API liveness only. It does not confirm database readiness. Roster rules remain unconfirmed in `docs/rules.md`; do not treat sample data as operational policy.
 
 ## Frontend write operations
 
@@ -107,16 +113,6 @@ The roster UI (`/roster`) now supports create, update, and delete through a stag
 - An **Undo** toast appears for 5 seconds after submit.
 - Drafts persist to `localStorage` (24-hour TTL, per month) so they survive refreshes.
 - Nothing is written to the API until you explicitly submit; nothing is shown as live until submitted.
-
-## Working rules
-
-- `main` must stay in a working state. Do not push directly to it.
-- Use a feature branch and open a pull request.
-- Branch names use the track letter and topic, for example `a/roster-api`, `b/roster-grid` and `c/validation`.
-- Every pull request needs one review from another track. Rotation: A reviews B, B reviews C, C reviews A.
-- Shared contract changes need approval from all three tracks.
-- Do not invent operational rules. The Confirmed table in `docs/rules.md` is the only source for rules.
-- Done means: CI passes, tests pass, docs are updated and the pull request is merged.
 
 ## Working rules
 
