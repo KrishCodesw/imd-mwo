@@ -30,6 +30,8 @@ As of 11 December 2026, this register records no local MWO operational duty rule
 
 The supplied plan describes the intended product. Repository code and documentation describe the current implementation. The provisional rules file contains both source observations and recommendations. These sources do not have the same authority.
 
+Public IMD material gives useful operational context. It describes weather observations, forecasts, warnings and round-the-clock functions in specified centres. It does not establish the local MWO Mumbai roster cycle, shift times, minimum staffing, staff eligibility, rest, Juhu allocation, leave approval or overtime rules. Do not infer a 24-hour employee rotation from a general description of round-the-clock services.
+
 ### 1.2 Rule status
 
 Use only these four rule statuses in this document.
@@ -228,6 +230,7 @@ E → M → E → M/N → - → N → - → OFF
 | CYCLE-008 | `UNRESOLVED` | MWO has not confirmed whether all designations follow the same cycle. | `NOT IMPLEMENTED` |
 | CYCLE-009 | `UNRESOLVED` | MWO has not confirmed how a person receives or changes a batch. | `NOT IMPLEMENTED` |
 | CYCLE-010 | `PROPOSED` | A staff member belongs to no more than one active primary roster batch on a given date, unless an authorised exception is recorded. | Batch model proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
+| CYCLE-011 | `PROPOSED` | A change to batch membership must not rewrite already approved historical duties. Use effective dates for the change. | Batch history safeguard from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 ### 5.2 Safe handling of cycle tokens
 
@@ -248,6 +251,8 @@ The repository assumptions interpret `M`, `E` and `N` as Morning, Evening and Ni
 ### 5.3 Batch model proposal
 
 A batch may be a group of staff who share one approved cycle and one cycle offset. This is a proposed data model, not a confirmed MWO definition.
+
+For this model, keep membership explicit and effective-dated. Store the cycle reference and the offset or anchor date for each batch. Do not assign real staff to batches from sample names or sample row order. A batch may be based on designation, team, location or another arrangement; MWO has not confirmed which model applies.
 
 Do not generate future duties from a cycle before MWO confirms its tokens and order. Confirm batch membership and the anchor date first.
 
@@ -282,6 +287,17 @@ The team plan lists `M`, `E`, `N`, `-` and `OFF` as the Phase 1 cell choices. Th
 
 Keep this mismatch open. Do not add `-` as an active choice until the admin defines its meaning. Do not remove sample codes from historical data.
 
+### 6.3 Duty type and location configuration
+
+| ID | Status | Rule | Authority / evidence | Implementation |
+|---|---|---|---|---|
+| DUTY-010 | `PROPOSED` | Identify whether a duty code represents a regular shift, a special duty or a non-working roster state. Do not infer this type from the code text alone. | Duty model proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
+| DUTY-011 | `PROPOSED` | Configure enabled duty codes for each location. Keep each location's duty list, staffing requirements and eligibility settings separate. | Location model proposal from the provisional rules baseline. | `PARTIAL` |
+| DUTY-012 | `PROPOSED` | Validate MWO and Juhu assignments as separate location duties. Do not infer that a person can work at both locations on one date. | Location validation safeguard. | `NOT IMPLEMENTED` |
+| DUTY-013 | `PROPOSED` | Permit more than one assignment for a person on one date only when configured time intervals do not overlap, the configured travel and hand-over rules pass, and an authorised admin approves the combination. | Conditional multi-assignment safeguard. This proposal does not resolve DUTY-009. | `NOT IMPLEMENTED` |
+
+A duty definition should keep the code and display name separate. It should also store its location, start and end time, overnight flag, eligible designation or group, minimum staffing value, and duty type. Do not activate a field that depends on an unresolved MWO value.
+
 ---
 
 ## 7. Duty eligibility and location rules
@@ -312,6 +328,7 @@ Do not assume that staff in one work group can perform every duty in that group.
 | STAFFING-007 | `UNRESOLVED` | MWO has not supplied minimum staff numbers for each shift, location and designation. | Admin question B2. | `NOT IMPLEMENTED` |
 | STAFFING-008 | `UNRESOLVED` | MWO has not confirmed whether weekend or holiday staffing differs. | Admin question B6. | `NOT IMPLEMENTED` |
 | STAFFING-009 | `UNRESOLVED` | MWO has not confirmed any required supervisory coverage. | No source answer. | `NOT IMPLEMENTED` |
+| STAFFING-010 | `PROPOSED` | Treat an approved absence as unavailable for the affected period, in the same way as approved leave. Do not treat an unapproved absence as an approved leave record. | Availability safeguard from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 Do not use the solver proof-of-concept value of one person per group per shift as an MWO rule. The repository marks that value as an example only.
 
@@ -331,6 +348,7 @@ Do not use the solver proof-of-concept value of one person per group per shift a
 | REST-008 | `UNRESOLVED` | MWO has not confirmed minimum rest, maximum consecutive nights, weekly limits or overtime limits. | Admin questions B4 and B5. | `NOT IMPLEMENTED` |
 | REST-009 | `UNRESOLVED` | MWO has not confirmed the meaning of `-` or its effect on rest and availability. | Admin question A4. | `NOT IMPLEMENTED` |
 | REST-010 | `UNRESOLVED` | MWO has not confirmed how rest days or weekly offs are distributed. | Admin questions A4 and B4. | `NOT IMPLEMENTED` |
+| REST-011 | `PROPOSED` | Track actual worked duties separately from planned roster duties. Use actual records when the approved workload or overtime calculation requires them. | Workload data proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 Do not insert an 11-hour rest period or another numerical value without an approved source. Do not treat `-` and `OFF` as the same value.
 
@@ -404,6 +422,7 @@ Do not treat roster submission as approval of a leave request. The confirmed adm
 | ATT-008 | `PROPOSED` | Send an absence that affects staffing to admin review. | Safe workflow proposal. | `NOT IMPLEMENTED` |
 | ATT-009 | `UNRESOLVED` | MWO has not confirmed who records attendance or when it is recorded. | Admin question D6. | `NOT IMPLEMENTED` |
 | ATT-010 | `UNRESOLVED` | MWO has not confirmed partial attendance, late arrival or the meaning of `CH`. | Admin questions D1 and D6. | `NOT IMPLEMENTED` |
+| ATT-011 | `PROPOSED` | Use `ON_APPROVED_LEAVE` as a distinct attendance state if the attendance feature is implemented. Do not treat it as proof of attendance or as a substitute for a leave approval record. | Attendance model proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 ---
 
@@ -473,6 +492,7 @@ Do not assume that a person can move between locations on the same date. Require
 | CAL-004 | `UNRESOLVED` | MWO has not confirmed the holiday calendar or weekend staffing rules. | Admin question B6. | `NOT IMPLEMENTED` |
 | CAL-005 | `UNRESOLVED` | MWO has not confirmed special duty rates or compensatory leave for holidays. | Admin questions B5 and E4. | `NOT IMPLEMENTED` |
 | CAL-006 | `UNRESOLVED` | MWO has not defined whether `OFF` means weekly off or another roster state. | Admin question A4. | `NOT IMPLEMENTED` |
+| CAL-007 | `PROPOSED` | Record the source and effective year for each configured holiday calendar. | Calendar traceability proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 ---
 
@@ -496,6 +516,7 @@ Do not assume that a person can move between locations on the same date. Require
 | SHEET-014 | `OBSERVED` | The team plan calls for printable output and PDF export. | Team plan, Phase 2. | `NOT IMPLEMENTED` |
 | SHEET-015 | `UNRESOLVED` | MWO has not confirmed the formal issue and distribution process for the sheet. | Admin questions F2 and F3. | `NOT IMPLEMENTED` |
 | SHEET-016 | `OBSERVED` | The source material distinguishes the sheet issue date from the duty date. One duty date can therefore appear in more than one issued sheet. | Sample duty-arrangement data and the provisional rules baseline. | `PARTIAL` |
+| SHEET-017 | `PROPOSED` | Prepare English output first. Add Hindi only after the required wording and translation have been reviewed. | Output language proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
 
 Do not call a generated sheet an official issued order until MWO confirms its issue and sign-off process.
 
