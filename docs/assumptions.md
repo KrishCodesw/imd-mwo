@@ -1,23 +1,14 @@
-# Assumptions
+# Implementation assumptions
 
-Anything we build on a guess goes here until it is confirmed and moved to `rules.md`.
+`docs/rules.md` is the single register for MWO observations, project decisions, proposed safeguards and unresolved operational rules. Do not keep a second copy of MWO duty, staffing, leave, batch or approval rules in this file.
 
-- Abbreviations in the sheets: Mau.Vi.A and Mau.Vi.B are Meteorologist-A and Meteorologist-B; Scientific Assistant (SA); MTS is Multi-Tasking Staff. These are readings of the Hindi abbreviations, not confirmed.
-- M, E, N are Morning, Evening, Night. MJ and EJ are Morning and Evening at Juhu.
-- The sheets are amendments to a base roster, issued ahead of the duty date, so one date can appear on two sheets.
-- Red rows on a sheet are approved leave; the other rows are cover or swaps.
+This file records only implementation details that help explain current code. These details are not MWO service policy. Check `docs/rules.md` before using any value in roster generation, validation or publication.
 
-## Schema draft assumptions
+## Draft data model
 
-Used in `docs/schema/schema.draft.sql`. Replace with confirmed answers from `docs/admin-questions.md`.
+The earlier schema draft assumed at most one duty and one leave record per staff member per date. It also assumed that leave on a non-duty day has no vacated duty, and that cover is created only after admin approval. Keep these as provisional schema assumptions. The one-duty limit remains unresolved in `DUTY-009`; do not treat this draft as proof of MWO policy.
 
-- A batch is a group of staff sharing the roster cycle with a start offset (question A1).
-- The roster cycle is stored as text per day, so "M/N" is kept as written until its meaning is known (A3).
-- Duty codes are M, E, N, "-", OFF, MJ, EJ and D1. D1's meaning is unknown (C1).
-- Only the five leave types seen on the sheets (CL, EL, PL, RH, C-off) are seeded (D1).
-- A person has at most one duty and at most one leave record per date.
-- A leave on a rest day records no vacated duty.
-- Cover is created only after the admin approves it.
+Seed IDs that use normalised staff names are for repeatable development fixtures only. Do not use a person's name as the production staff ID. See `STAFF-004` in `docs/rules.md`.
 
 ## Authentication and authorization assumptions
 
@@ -60,16 +51,10 @@ Used in `apps/web/src/lib/auth`. These describe the client behaviour, not an MWO
 
 ## Solver proof of concept assumptions
 
-Used in `solver/src/roster-model.ts`. Every one of these is configuration, never a
-hard-coded rule. See decision [0002](decisions/0002-solver-package.md).
+The solver is a technical proof of concept. The current model does not establish MWO policy.
 
-- Minimum staffing is supplied per shift and group. The proof of concept uses 1 of each
-  group per shift only as an example value (question 3).
-- `rest_after_night` is off by default. When on, a night duty blocks the next day's
-  morning duty (question 4).
-- Cover stays inside a group: a Meteorologist is not proposed for a Support duty
-  (question 5).
-- Only the MWO shifts M, E and N are modelled. Juhu codes and D1 are out of scope
-  (question 6).
-- Seed person ids are derived from the name (`aarti-thakur`). The database primary key
-  is Track A's; this id only has to be stable between runs.
+- Minimum staffing is caller-supplied configuration. A value of one person per group in a test is example data only.
+- The optional `restAfterNight` check is off by default. It is not a complete rest rule.
+- The model supports the shifts supplied by the caller. The current proof of concept covers M/E/N for two days only.
+- The current model does not implement the approved designation-to-duty matrix, batch cycle, Juhu duties, swaps, a repayment ledger or a fairness objective.
+- Do not enable automatic generation or cover from the proof of concept. See sections 18 and 22 of `docs/rules.md`.
