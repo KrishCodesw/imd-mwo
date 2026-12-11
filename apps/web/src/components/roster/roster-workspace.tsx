@@ -290,7 +290,8 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     [view],
   );
 
-  // Submit all draft actions and capture reversal info for undo
+  // Submit staged actions in order. If one action fails, retain only the
+  // failed and later actions so confirmed successful creates are not repeated.
   const handleSubmit = useCallback(async () => {
     if (!canWriteRoster) return;
 
@@ -303,7 +304,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     setSubmitStatus("submitting");
     const controller = createAbortController();
     submitRef.current = controller;
-
+    const totalActions = draftState.actions.length;
     const undoInfo: Array<{
       type: "create" | "update" | "delete";
       entryId: string;
@@ -311,10 +312,11 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       previousLocation?: string;
       entryData?: RosterEntryView;
     }> = [];
+    const completedIndexes: number[] = [];
 
     try {
-      for (const action of draftState.actions) {
-        if (controller.signal.aborted) break;
+      for (const [actionIndex, action] of draftState.actions.entries()) {
+        if (controller.signal.aborted) return;
 
         if (action.type === "create") {
           const result = await createRosterEntry(month, {
@@ -326,26 +328,32 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
           const entryId = (result.entry as { id: string }).id;
           undoInfo.push({ type: "create", entryId });
         } else if (action.type === "update") {
-          const existing = allEntries.find((e) => e.entryId === action.entryId);
+          const existing = allEntries.find(
+            (entry) => entry.entryId === action.entryId,
+          );
+          await updateRosterEntry(month, action.entryId, {
+            duty: action.duty,
+            ...(action.location ? { location: action.location } : {}),
+          });
           undoInfo.push({
             type: "update",
             entryId: action.entryId,
             previousDuty: existing?.duty,
             previousLocation: existing?.location,
           });
-          await updateRosterEntry(month, action.entryId, {
-            duty: action.duty,
-            ...(action.location ? { location: action.location } : {}),
-          });
         } else if (action.type === "delete") {
-          const existing = allEntries.find((e) => e.entryId === action.entryId);
+          const existing = allEntries.find(
+            (entry) => entry.entryId === action.entryId,
+          );
+          await deleteRosterEntry(month, action.entryId);
           undoInfo.push({
             type: "delete",
             entryId: action.entryId,
             entryData: existing,
           });
-          await deleteRosterEntry(month, action.entryId);
         }
+
+        completedIndexes.push(actionIndex);
       }
 
       if (!controller.signal.aborted) {
@@ -356,34 +364,75 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         setEditMode(false);
         setConflicts([]);
 
-        // Refetch to reflect submitted changes
         const refreshController = createAbortController();
         fetchRoster(month, refreshController.signal).catch(() => {
-          // Ignore refresh errors after successful submit
+          // The write succeeded. A later reload can refresh the view.
         });
-
       }
     } catch (_err) {
       if (controller.signal.aborted) return;
-      let apiError: RosterApiError;
-      if (_err instanceof RosterApiError) {
-        apiError = _err;
-      } else {
-        apiError = new RosterApiError(String(_err ?? "Unknown error"), {
-          code: "SUBMIT_ERROR",
-          status: 0,
-        });
-      }
-      setConflicts([apiError.message]);
+
+      const apiError =
+        _err instanceof RosterApiError
+          ? _err
+          : new RosterApiError(String(_err ?? "Unknown error"), {
+              code: "SUBMIT_ERROR",
+              status: 0,
+            });
+
+      const completed = new Set(completedIndexes);
+      const remainingState: DraftState = {
+        actions: draftState.actions.filter(
+          (_action, index) => !completed.has(index),
+        ),
+      };
+      saveDraft(month, remainingState);
+      setDraftState(remainingState);
+      setSubmittedActions(undoInfo);
+
+      const completedCount = completedIndexes.length;
+      const remainingCount = remainingState.actions.length;
+      const outcomeUnknown =
+        apiError.code === "NETWORK_ERROR" ||
+        apiError.status === 0 ||
+        apiError.status >= 500;
+      const progressMessage =
+        completedCount > 0
+          ? completedCount +
+            " of " +
+            totalActions +
+            " changes were saved. " +
+            remainingCount +
+            " change(s) remain in the draft."
+          : "No changes were confirmed as saved. All " +
+            totalActions +
+            " change(s) remain in the draft.";
+
+      setConflicts([
+        progressMessage,
+        outcomeUnknown
+          ? "The failed request may have reached the API. Reload the roster and check the affected entry before you retry it."
+          : apiError.message,
+        ...apiError.details.map(
+          (detail) => detail.path + ": " + detail.message,
+        ),
+      ]);
       setSubmitStatus("idle");
+
+      const refreshController = createAbortController();
+      try {
+        await fetchRoster(month, refreshController.signal);
+      } catch {
+        // Keep the remaining draft. The user can reload the month and inspect it.
+      }
     }
   }, [canWriteRoster, draftState, month, view, allEntries, fetchRoster]);
 
-  // Undo last submit via Cmd+Z / Ctrl+Z
+  // Undo completed actions in reverse order and retain any failed reversal.
   const handleUndo = useCallback(async () => {
     if (submittedActions.length === 0) return;
 
-    // Reverse in reverse order
+    const remainingUndo: typeof submittedActions = [];
     for (const action of [...submittedActions].reverse()) {
       try {
         if (action.type === "create") {
@@ -404,12 +453,25 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
           });
         }
       } catch {
-        // Individual undo failures are non-fatal; continue reversing the rest
+        remainingUndo.push(action);
       }
     }
 
-    setSubmittedActions([]);
-  }, [submittedActions, month]);
+    setSubmittedActions(remainingUndo.reverse());
+    const refreshController = createAbortController();
+    try {
+      await fetchRoster(month, refreshController.signal);
+    } catch {
+      // Keep the undo state so the user can retry after the roster reloads.
+    }
+    if (remainingUndo.length > 0) {
+      setConflicts([
+        "Some undo actions failed. Check the current roster before you try again.",
+      ]);
+    } else {
+      setConflicts([]);
+    }
+  }, [submittedActions, month, fetchRoster]);
 
   handleUndoRef.current = handleUndo;
 
@@ -612,6 +674,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               open={effectiveEditMode}
               actions={draftActions}
               staff={view.staff}
+              entries={allEntries}
               count={draftCount(draftState)}
               onSubmit={handleSubmit}
               onDiscardAll={handleDiscardAll}
@@ -642,6 +705,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               onStageCreate={handleStageCreate}
               onStageUpdate={handleStageUpdate}
               onStageDelete={handleStageDelete}
+              onStageRemoveDraft={handleRemoveDraft}
             />
           )}
         </div>

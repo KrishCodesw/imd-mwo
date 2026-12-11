@@ -29,6 +29,7 @@ type MonthlyRosterGridProps = {
     location?: RosterLocation,
   ) => void;
   onStageDelete: (entryId: string) => void;
+  onStageRemoveDraft: (identity: string) => void;
 };
 
 function cellEntries(
@@ -49,6 +50,7 @@ export function MonthlyRosterGrid({
   onStageCreate,
   onStageUpdate,
   onStageDelete,
+  onStageRemoveDraft,
 }: MonthlyRosterGridProps) {
   if (staff.length === 0) {
     return (
@@ -111,6 +113,7 @@ export function MonthlyRosterGrid({
                       onStageCreate={onStageCreate}
                       onStageUpdate={onStageUpdate}
                       onStageDelete={onStageDelete}
+                      onStageRemoveDraft={onStageRemoveDraft}
                     />
                   );
                 })}

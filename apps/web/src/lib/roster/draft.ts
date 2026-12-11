@@ -162,22 +162,32 @@ export function draftDelete(
   state: DraftState,
   entryId: string,
 ): DraftState {
-  const filtered = state.actions.filter(
-    (a) => !(a.type === "update" || a.type === "create") && a.entryId !== entryId,
+  // Removing an unsaved create must not add a server delete action.
+  const isDraftCreate = state.actions.some(
+    (action) => action.type === "create" && action.id === entryId,
+  );
+  if (isDraftCreate) {
+    return {
+      actions: state.actions.filter(
+        (action) => action.type !== "create" || action.id !== entryId,
+      ),
+    };
+  }
+
+  // A delete replaces only the pending update for the same server entry.
+  const withoutTargetUpdate = state.actions.filter(
+    (action) =>
+      action.type !== "update" || action.entryId !== entryId,
+  );
+  const alreadyDeleted = withoutTargetUpdate.some(
+    (action) => action.type === "delete" && action.entryId === entryId,
   );
 
-  // If there was a create action for this temp id, remove it too.
-  const hasCreate = state.actions.some(
-    (a) => a.type === "create" && a.id === entryId,
-  );
-
-  const next = hasCreate
-    ? state.actions.filter(
-        (a) => a.type !== "create" || a.id !== entryId,
-      )
-    : filtered;
-
-  return { actions: [...next, { type: "delete", entryId }] };
+  return {
+    actions: alreadyDeleted
+      ? withoutTargetUpdate
+      : [...withoutTargetUpdate, { type: "delete", entryId }],
+  };
 }
 
 /** Remove a specific draft action by its identity (entryId or temp id). */
@@ -186,11 +196,10 @@ export function removeDraftAction(
   identity: string,
 ): DraftState {
   return {
-    actions: state.actions.filter(
-      (a) =>
-        a.type === "create"
-          ? a.id !== identity && a.staffId !== identity
-          : a.entryId !== identity,
+    actions: state.actions.filter((action) =>
+      action.type === "create"
+        ? action.id !== identity
+        : action.entryId !== identity,
     ),
   };
 }
@@ -210,31 +219,43 @@ export function validateDraft(
   existingEntries: RosterEntryView[],
 ): string[] {
   const conflicts: string[] = [];
-  const seen = new Set<string>(); // staffId + date key
+  const seen = new Set<string>();
 
   for (const action of state.actions) {
-    if (action.type === "create") {
-      const key = `${action.staffId}|${action.date}`;
-      if (seen.has(key)) {
-        conflicts.push(
-          `Duplicate duty for ${staffName(
-            staff,
-            action.staffId,
-          )} on ${action.date}`,
-        );
-      }
-      seen.add(key);
+    if (action.type !== "create") continue;
 
-      // Check against existing server entries for same staff + date
-      const existing = existingEntries.find(
-        (e) => e.staffId === action.staffId && e.date === action.date,
+    // Multiple entries for one staff member and date are allowed. Only reject
+    // an exact duplicate entry.
+    const key = [
+      action.staffId,
+      action.date,
+      action.location,
+      action.duty,
+    ].join("|");
+
+    if (
+      seen.has(key) ||
+      existingEntries.some(
+        (entry) =>
+          entry.staffId === action.staffId &&
+          entry.date === action.date &&
+          entry.location === action.location &&
+          entry.duty === action.duty,
+      )
+    ) {
+      conflicts.push(
+        "Duplicate " +
+          action.duty +
+          " entry for " +
+          staffName(staff, action.staffId) +
+          " on " +
+          action.date +
+          " at " +
+          action.location,
       );
-      if (existing) {
-        conflicts.push(
-          `${staffName(staff, action.staffId)} already has a duty on ${action.date}`,
-        );
-      }
     }
+
+    seen.add(key);
   }
 
   return conflicts;

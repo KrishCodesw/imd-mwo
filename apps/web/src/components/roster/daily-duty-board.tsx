@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { RosterEntryView } from "@/lib/roster/adapter";
+import { DUTY_OPTIONS } from "@/lib/roster/duty-options";
 import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterLocation } from "@/lib/api/types";
 
@@ -110,7 +111,7 @@ export function DailyDutyBoard({
 
                         {showChips ? (
                           <div className="duty-board-cell-chips">
-                            {["M", "E", "N", "OFF"].map((duty) => (
+                            {DUTY_OPTIONS.map(({ code: duty }) => (
                               <DutyChip
                                 key={duty}
                                 code={duty}

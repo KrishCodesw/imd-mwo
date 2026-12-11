@@ -13,6 +13,9 @@ export const DUTY_LEGEND: Array<{ code: DutyCode; label: string }> = [
   { code: "M/N", label: "Code as written" },
   { code: "-", label: "Dash code" },
   { code: "OFF", label: "Off code" },
+  { code: "MJ", label: "MJ" },
+  { code: "EJ", label: "EJ" },
+  { code: "D1", label: "D1" },
 ];
 
 const DUTY_CLASS: Record<DutyCode, string> = {
@@ -22,6 +25,9 @@ const DUTY_CLASS: Record<DutyCode, string> = {
   "M/N": "duty-code--mn",
   "-": "duty-code--dash",
   OFF: "duty-code--off",
+  MJ: "duty-code--special",
+  EJ: "duty-code--special",
+  D1: "duty-code--special",
 };
 
 export function dutyClass(code: DutyCode) {
