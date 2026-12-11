@@ -62,12 +62,14 @@ The roster UI supports create, update, and delete through a draft workflow for
 users with the `roster:write` permission:
 
 1. Toggle **Edit mode** on the roster page.
-2. Click any duty cell → choose a duty code chip (`M`, `E`, `N`, `OFF`) or delete (`✕`).
+2. Use **Edit** on an existing entry to change or delete it. Use **+ Add** to add another entry and select its location.
 3. Changes stage as **amber** pending items and appear in the **Draft Bar** side panel.
-4. Click **Submit changes** to write all staged entries to the Fastify API at once.
+4. Click **Submit changes** to send staged entries to the Fastify API in order. If one request fails, confirmed successful actions are removed from the draft. The failed and later actions remain for review.
 5. An **Undo** toast appears for 5 seconds after submit.
 6. Drafts persist to `localStorage` (24-hour TTL, per month) so they survive refreshes.
-7. Nothing is written to the API until you explicitly submit; nothing is shown as live until submitted.
+7. The grid displays every entry returned for a staff member and date, including separate location entries.
+
+The UI offers the project-approved source codes `M`, `E`, `N`, `M/N`, `-`, `OFF`, `MJ`, `EJ` and `D1`. It preserves these codes as written. It does not infer new shift meanings or timings from them.
 
 ## Local development
 

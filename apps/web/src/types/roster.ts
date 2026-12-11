@@ -1,4 +1,4 @@
-export const DUTY_CODES = ["M", "E", "N", "M/N", "-", "OFF"] as const;
+export const DUTY_CODES = ["M", "E", "N", "M/N", "-", "OFF", "MJ", "EJ", "D1"] as const;
 
 export type DutyCode = (typeof DUTY_CODES)[number];
 

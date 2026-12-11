@@ -2,44 +2,84 @@
 
 import { useCallback } from "react";
 import type { DraftAction } from "@/lib/roster/draft";
-import type { RosterStaff } from "@/lib/roster/adapter";
+import type { RosterEntryView, RosterStaff } from "@/lib/roster/adapter";
 
 type DraftBarProps = {
   open: boolean;
   actions: DraftAction[];
   staff: RosterStaff[];
+  entries: RosterEntryView[];
   count: number;
   onSubmit: () => void;
   onDiscardAll: () => void;
   onRemoveAction: (identity: string) => void;
   submitting: boolean;
+  success: boolean;
   onClose: () => void;
 };
 
-function actionLabel(action: DraftAction, staff: RosterStaff[]): string {
+function actionLabel(
+  action: DraftAction,
+  staff: RosterStaff[],
+  entries: RosterEntryView[],
+): string {
   const staffName = (id: string) => {
-    const s = staff.find((s) => s.staffId === id);
-    return s ? s.name : id;
+    const member = staff.find((person) => person.staffId === id);
+    return member ? member.name : id;
   };
 
   if (action.type === "create") {
-    return `Add ${action.duty} for ${staffName(action.staffId)} on ${action.date}`;
+    return (
+      "Add " +
+      action.duty +
+      " for " +
+      staffName(action.staffId) +
+      " on " +
+      action.date +
+      " at " +
+      action.location
+    );
   }
+
+  const entry = entries.find((item) => item.entryId === action.entryId);
   if (action.type === "update") {
-    return `Change ${staffName(action.entryId)} to ${action.duty}`;
+    return entry
+      ? "Change " +
+          staffName(entry.staffId) +
+          "'s " +
+          entry.duty +
+          " on " +
+          entry.date +
+          " at " +
+          entry.location +
+          " to " +
+          action.duty
+      : "Change entry " + action.entryId + " to " + action.duty;
   }
-  return `Remove entry ${action.entryId}`;
+
+  return entry
+    ? "Remove " +
+        entry.duty +
+        " for " +
+        staffName(entry.staffId) +
+        " on " +
+        entry.date +
+        " at " +
+        entry.location
+    : "Remove entry " + action.entryId;
 }
 
 export function DraftBar({
   open,
   actions,
   staff,
+  entries,
   count,
   onSubmit,
   onDiscardAll,
   onRemoveAction,
   submitting,
+  success,
   onClose,
 }: DraftBarProps) {
   const handleSubmit = useCallback(() => {
@@ -69,7 +109,7 @@ export function DraftBar({
         {actions.map((action) => (
           <li key={action.type === "create" ? action.id : action.entryId}>
             <span className="draft-bar-item-label">
-              {actionLabel(action, staff)}
+              {actionLabel(action, staff, entries)}
             </span>
             <button
               type="button"
@@ -98,11 +138,13 @@ export function DraftBar({
         </button>
         <button
           type="button"
-          className="draft-bar-button draft-bar-button--submit"
+          className={`draft-bar-button draft-bar-button--submit ${
+            success ? "success" : ""
+          }`}
           onClick={handleSubmit}
           disabled={submitting || count === 0}
         >
-          {submitting ? "Submitting…" : "Submit changes"}
+          {submitting ? "Submitting…" : success ? "Submitted ✓" : "Submit changes"}
         </button>
       </div>
     </aside>
