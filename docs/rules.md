@@ -188,6 +188,7 @@ Do not describe a technical default as an MWO-approved security policy. Review s
 | STAFF-008 | `UNRESOLVED` | The complete staff list, approved designations, work groups and sanctioned strength are unknown. | Admin questions A5 and G4. | `NOT IMPLEMENTED` |
 | STAFF-009 | `UNRESOLVED` | The authority and process for staff transfer, inactive status and batch change are unknown. | Admin questions A6 and G4. | `NOT IMPLEMENTED` |
 | STAFF-010 | `PROPOSED` | Do not assign new roster or cover duties to a staff member during a configured inactive period. | Availability safeguard from the provisional rules baseline. | `NOT IMPLEMENTED` |
+| STAFF-011 | `UNRESOLVED` | The earlier assumptions expand `Mau.Vi.A` and `Mau.Vi.B` as Meteorologist-A and Meteorologist-B, `SA` as Scientific Assistant, and `MTS` as Multi-Tasking Staff. MWO has not confirmed these readings as official designation names. | Earlier project assumptions; the authoritative designation list remains unresolved. | `NOT IMPLEMENTED` |
 
 Do not use the 16 sample records as the live staff register. Do not infer official staff groups from the seed.
 
@@ -403,6 +404,7 @@ The DoPT website lists the Central Civil Services (Leave) Rules, 1972. The suppl
 | LEAVE-011 | `UNRESOLVED` | MWO has not confirmed who can request or approve each leave type. | Admin question D2. | `NOT IMPLEMENTED` |
 | LEAVE-012 | `UNRESOLVED` | MWO has not confirmed whether another IMD system holds approved leave or leave balances. | Admin questions D3 and D4. | `NOT IMPLEMENTED` |
 | LEAVE-013 | `UNRESOLVED` | MWO has not confirmed half-day rules, cancellation rules or whether every leave gap needs cover. | Admin questions D5 and D2. | `NOT IMPLEMENTED` |
+| LEAVE-014 | `UNRESOLVED` | The earlier draft schema assumes no more than one leave record for a staff member on a date. MWO has not confirmed this limit or how overlapping and partial-day leave must work. | Earlier schema draft assumption. | `NOT IMPLEMENTED` |
 
 Do not treat roster submission as approval of a leave request. The confirmed admin-submit decision applies to roster changes only.
 
@@ -517,6 +519,8 @@ Do not assume that a person can move between locations on the same date. Require
 | SHEET-015 | `UNRESOLVED` | MWO has not confirmed the formal issue and distribution process for the sheet. | Admin questions F2 and F3. | `NOT IMPLEMENTED` |
 | SHEET-016 | `OBSERVED` | The source material distinguishes the sheet issue date from the duty date. One duty date can therefore appear in more than one issued sheet. | Sample duty-arrangement data and the provisional rules baseline. | `PARTIAL` |
 | SHEET-017 | `PROPOSED` | Prepare English output first. Add Hindi only after the required wording and translation have been reviewed. | Output language proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
+| SHEET-018 | `UNRESOLVED` | An earlier assumption reads red rows as approved leave and other rows as cover or swaps. The source legend and this interpretation have not been confirmed. Do not classify a row by colour alone. | Earlier project assumptions; source-sheet interpretation requires review. | `NOT IMPLEMENTED` |
+| SHEET-019 | `PROPOSED` | Treat an issued duty-arrangement sheet as a dated amendment to the base roster. Preserve the source sheet and row reference. Do not remove an earlier entry only because a later sheet has the same duty date. | Source-sheet workflow proposal; multiple issue dates are recorded in SHEET-016. | `PARTIAL` |
 
 Do not call a generated sheet an official issued order until MWO confirms its issue and sign-off process.
 
