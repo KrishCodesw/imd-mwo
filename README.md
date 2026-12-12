@@ -64,7 +64,8 @@ Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
 
    **Option B — Local PostgreSQL:**
    Install PostgreSQL 18+, create a `roster` database and user, then point
-   `DATABASE_URL` in `.env` at your local instance (default port 5432).
+   `DATABASE_URL` in `.env` at your local instance (`.env.example` and
+   `scripts/dev-setup.sh` use port 5433).
 
 3. Install JavaScript dependencies:
 
