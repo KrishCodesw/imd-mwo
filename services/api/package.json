@@ -14,7 +14,7 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js validate",
     "prisma:migrate:dev": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev",
-    "prisma:migrate:deploy": "node --env-file-if-exists=../../node_modules/prisma/build/index.js migrate deploy",
+    "prisma:migrate:deploy": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
     "db:seed": "node --env-file-if-exists=../../.env --import=tsx src/seed.ts",
     "test:integration": "vitest run --no-file-parallelism tests/roster.integration.test.ts tests/auth.integration.test.ts"
   },
@@ -23,7 +23,6 @@
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/swagger": "^9.5.1",
-    "@fastify/swagger-ui": "^5.2.3",
     "@imd-mwo/solver": "0.1.0",
     "@prisma/client": "6.19.0",
     "fastify": "^5.6.2",
