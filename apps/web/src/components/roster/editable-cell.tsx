@@ -45,7 +45,10 @@ export function EditableCell({
   const [adding, setAdding] = useState(false);
   const [newLocation, setNewLocation] = useState<RosterLocation>("MWO");
 
-  const creates = draftActions.filter(
+  // Read-only cells must ignore any draft that is still in memory, even if one
+  // was left behind by an admin session in the same browser.
+  const visibleDraftActions = editMode ? draftActions : [];
+  const creates = visibleDraftActions.filter(
     (action): action is Extract<DraftAction, { type: "create" }> =>
       action.type === "create" &&
       action.staffId === staffId &&
@@ -56,11 +59,11 @@ export function EditableCell({
     <td className="duty-cell" title={staffName + ", " + date}>
       <div className="duty-cell-content duty-cell-content--stacked">
         {entries.map((entry) => {
-          const update = draftActions.find(
+          const update = visibleDraftActions.find(
             (action): action is Extract<DraftAction, { type: "update" }> =>
               action.type === "update" && action.entryId === entry.entryId,
           );
-          const pendingDelete = draftActions.some(
+          const pendingDelete = visibleDraftActions.some(
             (action) =>
               action.type === "delete" && action.entryId === entry.entryId,
           );

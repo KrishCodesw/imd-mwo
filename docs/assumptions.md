@@ -45,6 +45,10 @@ Used in `apps/web/src/lib/auth`. These describe the client behaviour, not an MWO
   enforce authentication because the access token is not available to the server.
 - The UI hides roster write controls unless the user has `roster:write`. The API
   remains the authority and enforces the same permission.
+- Roster drafts are loaded from `localStorage` only for users with `roster:write`.
+  The edit toggle, template picker, draft bar, cell editing and edit/undo shortcuts
+  are absent for read-only users, and staged drafts from an earlier admin session
+  are never displayed to them.
 - Frontend and API are expected to be same-site so the `SameSite=Lax` refresh cookie
   is sent. A cross-site deployment needs a different cookie and CORS policy.
 - There is no public registration, password reset or multi-factor login in this phase.

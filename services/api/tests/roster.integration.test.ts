@@ -12,6 +12,7 @@ let prisma: PrismaClient | undefined;
 let app: ReturnType<typeof buildApp> | undefined;
 let runSeed: (() => void) | undefined;
 let adminHeaders: { authorization: string };
+let employeeHeaders: { authorization: string };
 
 integration("roster API PostgreSQL integration", () => {
   beforeAll(async () => {
@@ -55,6 +56,17 @@ integration("roster API PostgreSQL integration", () => {
     });
     if (login.statusCode !== 200) throw new Error("Admin login for integration tests failed: " + login.body);
     adminHeaders = { authorization: "Bearer " + login.json().access_token };
+
+    const employeeLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { "content-type": "application/json" },
+      payload: { email: "employee@test.local", password: "test-employee-password" },
+    });
+    if (employeeLogin.statusCode !== 200) {
+      throw new Error("Employee login for integration tests failed: " + employeeLogin.body);
+    }
+    employeeHeaders = { authorization: "Bearer " + employeeLogin.json().access_token };
   }, 120_000);
 
   afterAll(async () => {
@@ -120,6 +132,60 @@ integration("roster API PostgreSQL integration", () => {
       .flatMap((day: { entries: Array<{ id: string; duty: string }> }) => day.entries);
     expect(staffEntries.filter((entry: { duty: string }) => ["M", "N"].includes(entry.duty))).toHaveLength(2);
     expect(staffEntries.every((entry: { id: string }) => Boolean(entry.id))).toBe(true);
+  });
+
+  it("lets an employee read rosters but rejects roster writes", async () => {
+    const api = app!;
+
+    const monthRead = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10",
+      headers: employeeHeaders,
+    });
+    expect(monthRead.statusCode).toBe(200);
+
+    const ownStaffRead = await api.inject({
+      method: "GET",
+      url: "/api/staff/aarti-thakur/roster?month=2026-10",
+      headers: employeeHeaders,
+    });
+    expect(ownStaffRead.statusCode).toBe(200);
+
+    const otherStaffRead = await api.inject({
+      method: "GET",
+      url: "/api/staff/avinash-sarvekar/roster?month=2026-10",
+      headers: employeeHeaders,
+    });
+    expect(otherStaffRead.statusCode).toBe(403);
+
+    const create = await api.inject({
+      method: "POST",
+      url: "/api/rosters/2026-10/entries",
+      headers: employeeHeaders,
+      payload: {
+        staff_id: "aarti-thakur",
+        date: "2026-10-30",
+        location: "MWO",
+        duty: "M",
+      },
+    });
+    expect(create.statusCode).toBe(403);
+    expect(create.json().error.code).toBe("FORBIDDEN");
+
+    const update = await api.inject({
+      method: "PATCH",
+      url: "/api/rosters/2026-10/entries/entry-1",
+      headers: employeeHeaders,
+      payload: { duty: "N" },
+    });
+    expect(update.statusCode).toBe(403);
+
+    const remove = await api.inject({
+      method: "DELETE",
+      url: "/api/rosters/2026-10/entries/entry-1",
+      headers: employeeHeaders,
+    });
+    expect(remove.statusCode).toBe(403);
   });
 
   it("persists create, update, and delete operations", async () => {

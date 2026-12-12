@@ -82,7 +82,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   // Edit mode + draft state
   const [editMode, setEditMode] = useState(false);
   const [draftState, setDraftState] = useState<DraftState>(() =>
-    loadDraft(month),
+    canWriteRoster ? loadDraft(month) : { actions: [] },
   );
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
   const [conflicts, setConflicts] = useState<string[]>([]);
@@ -108,7 +108,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   editModeRef.current = editMode;
   canUndoRef.current = canUndo;
 
-  const draftActions = draftState.actions;
+  const draftActions = canWriteRoster ? draftState.actions : [];
   const effectiveEditMode = canWriteRoster && editMode;
   const hasDrafts = canWriteRoster && draftCount(draftState) > 0;
 
@@ -188,14 +188,15 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     };
   }, [month, fetchRoster, abortPrevious]);
 
-  // Load draft when month changes
+  // Load draft when month changes. Drafts are an admin editing feature, so a
+  // read-only user must never hydrate or see another user's staged changes.
   useEffect(() => {
     const initDraft = () => {
-      setDraftState(loadDraft(month));
       setSelectedStaffId(null);
+      setDraftState(canWriteRoster ? loadDraft(month) : { actions: [] });
     };
     initDraft();
-  }, [month]);
+  }, [month, canWriteRoster]);
 
   function handleMonthChange(year: number, monthIndex: number) {
     const nextMonth = toIsoDate(year, monthIndex, 1).slice(0, 7);
@@ -215,7 +216,9 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     setSelectedDate((current) => shiftDate(current, amount));
   }
 
-  // Draft action handlers
+  // Draft action handlers. The UI hides these controls from read-only users,
+  // and each handler repeats the permission check so no code path can stage a
+  // write without `roster:write`.
   const handleStageCreate = useCallback(
     (
       staffId: string,
@@ -223,6 +226,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       location: RosterLocation,
       duty: string,
     ) => {
+      if (!canWriteRoster) return;
       setDraftState((current) => {
         const next = draftCreate(current, staffId, date, location, duty);
         saveDraft(month, next);
@@ -230,7 +234,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       });
       setConflicts([]);
     },
-    [month],
+    [month, canWriteRoster],
   );
 
   const handleStageUpdate = useCallback(
@@ -239,6 +243,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       duty: string,
       location?: RosterLocation,
     ) => {
+      if (!canWriteRoster) return;
       setDraftState((current) => {
         const next = draftUpdate(current, entryId, duty, location);
         saveDraft(month, next);
@@ -246,11 +251,12 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       });
       setConflicts([]);
     },
-    [month],
+    [month, canWriteRoster],
   );
 
   const handleStageDelete = useCallback(
     (entryId: string) => {
+      if (!canWriteRoster) return;
       setDraftState((current) => {
         const next = draftDelete(current, entryId);
         saveDraft(month, next);
@@ -258,18 +264,19 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       });
       setConflicts([]);
     },
-    [month],
+    [month, canWriteRoster],
   );
 
   const handleRemoveDraft = useCallback(
     (identity: string) => {
+      if (!canWriteRoster) return;
       setDraftState((current) => {
         const next = removeDraftAction(current, identity);
         saveDraft(month, next);
         return next;
       });
     },
-    [month],
+    [month, canWriteRoster],
   );
 
   const handleToggleEditMode = useCallback(() => {
@@ -279,11 +286,12 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   }, [canWriteRoster]);
 
   const handleDiscardAll = useCallback(() => {
+    if (!canWriteRoster) return;
     setDraftState({ actions: [] });
     saveDraft(month, { actions: [] });
     setConflicts([]);
     setSelectedStaffId(null);
-  }, [month]);
+  }, [month, canWriteRoster]);
 
   const allEntries = useMemo(
     () => view?.days.flatMap((d) => d.entries) ?? [],
@@ -435,7 +443,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
 
   // Undo completed actions in reverse order and retain any failed reversal.
   const handleUndo = useCallback(async () => {
-    if (submittedActions.length === 0) return;
+    if (!canWriteRoster || submittedActions.length === 0) return;
 
     const remainingUndo: typeof submittedActions = [];
     for (const action of [...submittedActions].reverse()) {
@@ -476,7 +484,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     } else {
       setConflicts([]);
     }
-  }, [submittedActions, month, fetchRoster]);
+  }, [submittedActions, month, fetchRoster, canWriteRoster]);
 
   handleUndoRef.current = handleUndo;
 
@@ -508,7 +516,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         setConflicts([]);
       }
 
-      if (isMetaOrCtrl && event.key === "z" && canUndoRef.current) {
+      if (isMetaOrCtrl && event.key === "z" && canWriteRoster && canUndoRef.current) {
         event.preventDefault();
         handleUndoRef.current();
       }
@@ -660,7 +668,12 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
                   />
                 </>
               ) : (
-                <span className="read-only-badge">Read-only access</span>
+                <div className="read-only-note">
+                  <span className="read-only-badge">Read-only access</span>
+                  <span className="read-only-help">
+                    You can view the roster but not change it.
+                  </span>
+                </div>
               )}
             </div>
             <MonthYearPicker
