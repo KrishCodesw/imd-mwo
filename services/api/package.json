@@ -23,6 +23,7 @@
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/swagger": "^9.5.1",
+    "@fastify/swagger-ui": "^5.2.3",
     "@imd-mwo/solver": "0.1.0",
     "@prisma/client": "6.19.0",
     "fastify": "^5.6.2",
