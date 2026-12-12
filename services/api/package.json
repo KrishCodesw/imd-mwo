@@ -10,11 +10,11 @@
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --exclude \"**/*.integration.test.ts\"",
-    "test:watch": "vitest",
+    "test:watch": "vitest --exclude \"**/*.integration.test.ts\"",
     "prisma:generate": "prisma generate",
     "prisma:validate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js validate",
     "prisma:migrate:dev": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev",
-    "prisma:migrate:deploy": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "prisma:migrate:deploy": "node --env-file-if-exists=../../node_modules/prisma/build/index.js migrate deploy",
     "db:seed": "node --env-file-if-exists=../../.env --import=tsx src/seed.ts",
     "test:integration": "vitest run --no-file-parallelism tests/roster.integration.test.ts tests/auth.integration.test.ts"
   },
