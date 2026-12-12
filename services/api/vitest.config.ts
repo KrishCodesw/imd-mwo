@@ -12,6 +12,8 @@ export default defineConfig({
     },
   },
   test: {
-    exclude: ["**/node_modules/**", "**/dist/**", "**/*.integration.test.ts"],
+    // Keep integration tests out of the default suite via package scripts.
+    // The integration script must be able to select these files explicitly.
+    exclude: ["**/node_modules/**", "**/dist/**"],
   },
 });
