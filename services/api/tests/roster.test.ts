@@ -54,6 +54,7 @@ function makePrisma() {
   return {
     staff: {
       findUnique: vi.fn().mockResolvedValue(staff),
+      findMany: vi.fn().mockResolvedValue([staff]),
     },
     user: {
       update: vi.fn().mockResolvedValue(authUser),

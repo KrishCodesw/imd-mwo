@@ -13,6 +13,7 @@ Tracks A, B and C before they are treated as stable.
 | Attendance record | A to B | `attendance.schema.json` | `examples/attendance.json` |
 | Solver input | A to C | `solver-input.schema.json` | `examples/solver-input.json` |
 | Solver output | C to B | `solver-output.schema.json` | `examples/solver-output.json` |
+| Validation result | A to B and C | `validation.schema.json` | `examples/validation.json` |
 
 ## Versioning
 

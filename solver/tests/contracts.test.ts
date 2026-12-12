@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { solverInputSchema, solverOutputSchema } from "../src/contracts.js";
+import { validationResultSchema } from "../src/validation-contract.js";
 
 /**
  * The JSON Schema files in `docs/contracts/` are the published contract.
@@ -32,6 +33,10 @@ function buildValidators(): Map<string, ValidateFunction> {
   // The contracts use `format: "date"` as an annotation. Validate the ISO shape
   // without pulling in a formats plugin, so the check is the same everywhere.
   ajv.addFormat("date", /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
+  ajv.addFormat(
+    "date-time",
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/,
+  );
   const validators = new Map<string, ValidateFunction>();
   for (const file of schemaFiles) {
     const schema = readJson(join(contractsDir, file)) as object;
@@ -90,6 +95,21 @@ describe("contract schemas", () => {
     expect(
       solverOutputSchema.safeParse(readJson(join(examplesDir, "solver-output.json"))).success,
     ).toBe(true);
+  });
+
+  it("the validation Zod schema accepts the published example", () => {
+    expect(
+      validationResultSchema.safeParse(readJson(join(examplesDir, "validation.json"))).success,
+    ).toBe(true);
+  });
+
+  it("the validation Zod schema rejects data the JSON Schema rejects", () => {
+    validate("validation", readJson(join(examplesDir, "validation.json")));
+    const invalid = {
+      ...(readJson(join(examplesDir, "validation.json")) as object),
+      extra: true,
+    };
+    expect(validationResultSchema.safeParse(invalid).success).toBe(false);
   });
 
   it("the solver Zod schemas reject data the JSON Schema rejects", () => {

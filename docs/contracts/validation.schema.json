@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/validation.schema.json",
+  "title": "RosterValidationResult (v0)",
+  "description": "Validation result for a roster check. Identifies the affected staff member, date, duty/shift, and the rule that was checked. Rules are treated as confirmed-for-now operational rules and are configurable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rule_id", "rule", "severity", "staff_id", "date", "message", "evaluated_at"],
+  "properties": {
+    "rule_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable rule identifier, for example DUPLICATE_DUTY, MIN_STAFFING, REST_PERIOD, DESIGNATION_ELIGIBILITY."
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable rule name."
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "NOT_EVALUATED", "NEEDS_ADMIN_REVIEW", "STAFFING_RULE_NOT_CONFIGURED"],
+      "description": "Result of the rule check."
+    },
+    "staff_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Staff member affected by the check."
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "ISO date the check applies to."
+    },
+    "duty": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Duty/shift code being checked, when applicable."
+    },
+    "location": {
+      "type": "string",
+      "enum": ["MWO", "Juhu"],
+      "description": "Location of the duty, when applicable."
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reason for the result."
+    },
+    "evaluated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp when the check was evaluated."
+    }
+  }
+}

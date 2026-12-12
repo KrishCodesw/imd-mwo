@@ -4,6 +4,12 @@ import { z } from "zod";
 import type { AuthGuards } from "./auth/guards.js";
 import { PERMISSIONS } from "./auth/rbac.js";
 import { sendError } from "./http/errors.js";
+import {
+  type RosterEntry,
+  type StaffMember,
+  type ValidationResult,
+  validateRoster,
+} from "@imd-mwo/solver";
 
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "month must use YYYY-MM");
 const isoDateSchema = z.string().refine((value) => {
@@ -119,6 +125,52 @@ function isRecordNotFound(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
 }
 
+function toValidationEntries(rows: RosterRow[]): RosterEntry[] {
+  return rows.map((row) => ({
+    staff_id: row.staffId,
+    date: dateKey(row.date),
+    duty: row.duty,
+    location: row.location,
+  }));
+}
+
+function toValidationStaff(
+  staffRows: Array<{ id: string; name: string; designation: string; groupName: string }>,
+): StaffMember[] {
+  return staffRows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    designation: row.designation,
+    group: row.groupName,
+  }));
+}
+
+function sendValidationResults(
+  reply: FastifyReply,
+  results: ValidationResult[],
+): FastifyReply {
+  const failures = results.filter((r) => r.severity === "FAIL");
+  if (failures.length === 0) {
+    return reply;
+  }
+  return reply.code(400).send({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Roster change violates one or more validation rules.",
+      details: failures.map((r) => ({
+        rule_id: r.rule_id,
+        rule: r.rule,
+        severity: r.severity,
+        staff_id: r.staff_id,
+        date: r.date,
+        duty: r.duty,
+        location: r.location,
+        message: r.message,
+      })),
+    },
+  });
+}
+
 export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient, guards: AuthGuards) {
   app.get("/api/rosters/:month", {
     schema: {
@@ -226,6 +278,28 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     const staff = await prisma.staff.findUnique({ where: { id: body.data.staff_id } });
     if (!staff) return sendNotFound(reply, "STAFF_NOT_FOUND", "The staff member does not exist.");
 
+    // Fetch all existing entries for the month and all staff for validation.
+    const bounds = monthBounds(params.data.month);
+    const existingRows = await prisma.rosterEntry.findMany({
+      where: { date: { gte: bounds.start, lt: bounds.end } },
+      include: { staff: true },
+    });
+    const allStaffRows = await prisma.staff.findMany();
+
+    const validationEntries: RosterEntry[] = [
+      ...toValidationEntries(existingRows),
+      {
+        staff_id: body.data.staff_id,
+        date: body.data.date,
+        duty: body.data.duty,
+        location: body.data.location,
+      },
+    ];
+    const validationStaff: StaffMember[] = toValidationStaff(allStaffRows);
+    const results = validateRoster(validationEntries, validationStaff);
+    const sendResult = sendValidationResults(reply, results);
+    if (sendResult.statusCode === 400) return sendResult;
+
     const row = await prisma.rosterEntry.create({
       data: {
         staffId: body.data.staff_id,
@@ -275,6 +349,26 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     });
     if (!existing) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
 
+    // Fetch all existing entries for the month and all staff for validation.
+    const existingRows = await prisma.rosterEntry.findMany({
+      where: { date: { gte: bounds.start, lt: bounds.end } },
+      include: { staff: true },
+    });
+    const allStaffRows = await prisma.staff.findMany();
+
+    const validationEntries: RosterEntry[] = toValidationEntries(existingRows).map(
+      (entry) =>
+        entry.staff_id === existing.staffId &&
+        entry.date === dateKey(existing.date) &&
+        entry.location === existing.location
+          ? { ...entry, duty: body.data.duty, location: body.data.location ?? entry.location }
+          : entry,
+    );
+    const validationStaff: StaffMember[] = toValidationStaff(allStaffRows);
+    const results = validateRoster(validationEntries, validationStaff);
+    const sendResult = sendValidationResults(reply, results);
+    if (sendResult.statusCode === 400) return sendResult;
+
     try {
       const row = await prisma.rosterEntry.update({
         where: { id: params.data.entryId },
@@ -312,6 +406,22 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
       where: { id: params.data.entryId, date: { gte: bounds.start, lt: bounds.end } },
     });
     if (!existing) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+
+    // Fetch all remaining entries after deletion and all staff for validation.
+    const existingRows = await prisma.rosterEntry.findMany({
+      where: { date: { gte: bounds.start, lt: bounds.end } },
+      include: { staff: true },
+    });
+    const allStaffRows = await prisma.staff.findMany();
+
+    const validationEntries: RosterEntry[] = toValidationEntries(existingRows).filter(
+      (entry) =>
+        !(entry.staff_id === existing.staffId && entry.date === dateKey(existing.date) && entry.location === existing.location),
+    );
+    const validationStaff: StaffMember[] = toValidationStaff(allStaffRows);
+    const results = validateRoster(validationEntries, validationStaff);
+    const sendResult = sendValidationResults(reply, results);
+    if (sendResult.statusCode === 400) return sendResult;
 
     try {
       await prisma.rosterEntry.delete({ where: { id: params.data.entryId } });

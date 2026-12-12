@@ -121,6 +121,22 @@ The refresh cookie is scoped to `/api/auth` and is sent with credentials. Set
 `CORS_ORIGIN` to the frontend origin and keep the frontend and API on the same
 site (for example both on `localhost` in development).
 
+## Read-only roster view
+
+Users without `roster:write` (the seeded `EMPLOYEE` role) get the read-only roster
+on `/roster`:
+
+- The page shows a **Read-only access** badge and no edit toggle, template picker,
+  draft bar or editing hints.
+- Duty cells cannot be opened for editing, and the keyboard shortcuts for edit mode
+  and undo are ignored.
+- Staged drafts are only loaded for users with `roster:write`. A draft left in the
+  browser by an admin session is never displayed to a read-only user.
+- The API remains the authority: roster writes without `roster:write` return `403`.
+
+To test it locally, sign in with the seeded employee account from
+`SEED_EMPLOYEE_EMAIL` and `SEED_EMPLOYEE_PASSWORD`, then open `/roster`.
+
 ## Frontend write operations
 
 Admins with `roster:write` can create, update, and delete through a staged draft flow on `/roster`:
@@ -131,6 +147,7 @@ Admins with `roster:write` can create, update, and delete through a staged draft
 - Click **Submit changes** to write all staged entries to the Fastify API at once.
 - An **Undo** toast appears for 5 seconds after submit.
 - Drafts persist to `localStorage` (24-hour TTL, per month) so they survive refreshes.
+  Drafts are loaded only for users with `roster:write`; read-only users never see them.
 - Nothing is written to the API until you explicitly submit; nothing is shown as live until submitted.
 
 ## Working rules
