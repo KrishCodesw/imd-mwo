@@ -62,3 +62,18 @@ The solver is a technical proof of concept. The current model does not establish
 - The model supports the shifts supplied by the caller. The current proof of concept covers M/E/N for two days only.
 - The current model does not implement the approved designation-to-duty matrix, batch cycle, Juhu duties, swaps, a repayment ledger or a fairness objective.
 - Do not enable automatic generation or cover from the proof of concept. See sections 18 and 22 of `docs/rules.md`.
+
+## Validation rules
+
+The four validation rules in `solver/src/validation.ts` are treated as confirmed-for-now operational rules for Issue #6. They are enabled by default but configurable, so they can be changed or disabled if MWO proposes changes later.
+
+| Rule | rules.md ID | Default | Configurable via |
+|------|-------------|---------|------------------|
+| Duplicate duty (one duty per staff per date+location) | DUTY-009 | Enabled | `ValidationConfig.duplicateDuty.enabled` |
+| Minimum staffing (shift + group headcount) | STAFFING-007 | Enabled | `ValidationConfig.minStaffing` |
+| Rest period (minimum hours between duties) | REST-008 | Enabled | `ValidationConfig.restPeriod.enabled` / `minHours` |
+| Designation eligibility (duty + location) | ELIG-005 | Enabled | `ValidationConfig.designationEligibility` |
+
+No thresholds are hard-coded: minimum staffing numbers, rest hours, and eligibility matrices come from `ValidationConfig` passed to `validateRoster`. Rules that need configuration but have none return `STAFFING_RULE_NOT_CONFIGURED`, `NOT_EVALUATED`, or `NEEDS_ADMIN_REVIEW` instead of failing, per CORE-006, STAFFING-005 and REST-004 in `docs/rules.md`.
+
+These are implementation assumptions, not confirmed MWO policy. Check `docs/rules.md` before using any value in live roster validation.

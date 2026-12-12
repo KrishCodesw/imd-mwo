@@ -1,0 +1,11 @@
+{
+  "rule_id": "DUPLICATE_DUTY",
+  "rule": "One duty per staff member per date",
+  "severity": "FAIL",
+  "staff_id": "aarti-thakur",
+  "date": "2026-10-29",
+  "duty": "E",
+  "location": "MWO",
+  "message": "Staff member aarti-thakur already has a duty (E) on 2026-10-29 at MWO; a second duty E was submitted for the same date and location.",
+  "evaluated_at": "2026-12-12T10:00:00.000Z"
+}
