@@ -11,6 +11,9 @@ CREATE TABLE "leave_types" (
     CONSTRAINT "leave_types_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateIndex (must exist before INSERT ... ON CONFLICT)
+CREATE UNIQUE INDEX "leave_types_code_key" ON "leave_types"("code");
+
 -- Seed confirmed sample leave types (unconfirmed MWO policy, marked is_sample)
 INSERT INTO "leave_types" ("id", "code", "label", "is_sample", "active") VALUES
     ('lt-casual-leave', 'Casual Leave', 'Casual Leave', true, true),
@@ -65,9 +68,6 @@ CREATE TABLE "leave_balances" (
 
     CONSTRAINT "leave_balances_pkey" PRIMARY KEY ("staff_id","leave_type","year")
 );
-
--- CreateIndex
-CREATE UNIQUE INDEX "leave_types_code_key" ON "leave_types"("code");
 
 -- CreateIndex
 CREATE INDEX "leave_requests_staff_id_date_idx" ON "leave_requests"("staff_id", "date");

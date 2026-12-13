@@ -67,6 +67,13 @@ integration("auth API PostgreSQL integration", () => {
       },
     );
 
+    // Resolve any previously failed migration so deploy can proceed cleanly
+    try {
+      runWorkspaceScript('prisma:migrate:resolve');
+    } catch {
+      // Ignore if no failed migration to resolve
+    }
+
     runWorkspaceScript("prisma:migrate:deploy");
     runWorkspaceScript("db:seed");
 
