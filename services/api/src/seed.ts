@@ -32,6 +32,26 @@ function seedEntryId(row: SeedDutyArrangement, id: string) {
   return "seed-" + createHash("sha256").update(key).digest("hex").slice(0, 32);
 }
 
+const SAMPLE_LEAVE_TYPES = [
+  { code: "Casual Leave", label: "Casual Leave" },
+  { code: "Earned Leave", label: "Earned Leave" },
+  { code: "Paternity Leave", label: "Paternity Leave" },
+  { code: "Restricted Holiday", label: "Restricted Holiday" },
+  { code: "Compensatory Leave", label: "Compensatory Leave" },
+] as const;
+
+export async function seedLeaveTypes(
+  prisma: PrismaClient,
+): Promise<void> {
+  for (const lt of SAMPLE_LEAVE_TYPES) {
+    await prisma.leaveType.upsert({
+      where: { code: lt.code },
+      update: { label: lt.label, isSample: true, active: true },
+      create: { code: lt.code, label: lt.label, isSample: true, active: true },
+    });
+  }
+}
+
 export async function seedDatabase(
   prisma: Prisma.TransactionClient | PrismaClient,
   staff: SeedStaff[],
@@ -81,6 +101,7 @@ export async function seedFromFiles(prisma: PrismaClient) {
     new URL("../../../seed/sample_duty_arrangements.json", import.meta.url),
   );
   await seedDatabase(prisma, staff, arrangements);
+  await seedLeaveTypes(prisma);
   await seedAuth(prisma, loadSeedAuthConfig());
 }
 

@@ -1,3 +1,5 @@
+CREATE TYPE "LeaveStatus" AS ENUM ('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CANCELLED');
+
 -- CreateTable
 CREATE TABLE "leave_types" (
     "id" TEXT NOT NULL,
@@ -9,13 +11,25 @@ CREATE TABLE "leave_types" (
     CONSTRAINT "leave_types_pkey" PRIMARY KEY ("id")
 );
 
+-- Seed confirmed sample leave types (unconfirmed MWO policy, marked is_sample)
+INSERT INTO "leave_types" ("id", "code", "label", "is_sample", "active") VALUES
+    ('lt-casual-leave', 'Casual Leave', 'Casual Leave', true, true),
+    ('lt-earned-leave', 'Earned Leave', 'Earned Leave', true, true),
+    ('lt-paternity-leave', 'Paternity Leave', 'Paternity Leave', true, true),
+    ('lt-restricted-holiday', 'Restricted Holiday', 'Restricted Holiday', true, true),
+    ('lt-compensatory-leave', 'Compensatory Leave', 'Compensatory Leave', true, true)
+ON CONFLICT ("code") DO UPDATE SET
+    "label" = EXCLUDED."label",
+    "is_sample" = EXCLUDED."is_sample",
+    "active" = EXCLUDED."active";
+
 -- CreateTable
 CREATE TABLE "leave_requests" (
     "id" TEXT NOT NULL,
     "staff_id" TEXT NOT NULL,
-    "date" TIMESTAMP(3) NOT NULL,
+    "date" DATE NOT NULL,
     "type" TEXT NOT NULL,
-    "status" TEXT NOT NULL DEFAULT 'DRAFT',
+    "status" "LeaveStatus" NOT NULL DEFAULT 'DRAFT',
     "vacated_duty" TEXT,
     "vacated_entry_id" TEXT,
     "decided_at" TIMESTAMP(3),
@@ -33,8 +47,8 @@ CREATE TABLE "leave_requests" (
 CREATE TABLE "leave_decisions" (
     "id" TEXT NOT NULL,
     "leave_request_id" TEXT NOT NULL,
-    "from_status" TEXT NOT NULL,
-    "to_status" TEXT NOT NULL,
+    "from_status" "LeaveStatus" NOT NULL,
+    "to_status" "LeaveStatus" NOT NULL,
     "decided_by" TEXT NOT NULL,
     "decided_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "reason" TEXT,

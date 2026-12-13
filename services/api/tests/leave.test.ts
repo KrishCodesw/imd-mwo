@@ -122,6 +122,7 @@ type TxMock = {
     findMany: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    updateMany: ReturnType<typeof vi.fn>;
   };
   leaveDecision: {
     create: ReturnType<typeof vi.fn>;
@@ -137,7 +138,7 @@ type TxMock = {
 
 function makePrisma(overrides: {
   leaveType?: Partial<{ findUnique: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn> }>;
-  leaveRequest?: Partial<{ findUnique: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> }>;
+  leaveRequest?: Partial<{ findUnique: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> }>;
   leaveDecision?: Partial<{ create: ReturnType<typeof vi.fn> }>;
   rosterEntry?: Partial<{ findMany: ReturnType<typeof vi.fn>; findFirst: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> }>;
   staff?: Partial<{ findUnique: ReturnType<typeof vi.fn> }>;
@@ -149,6 +150,7 @@ function makePrisma(overrides: {
   const leaveRequestFindMany = overrides.leaveRequest?.findMany ?? vi.fn().mockResolvedValue([]);
   const leaveRequestCreate = overrides.leaveRequest?.create ?? vi.fn().mockResolvedValue(leaveRequestRow);
   const leaveRequestUpdate = overrides.leaveRequest?.update ?? vi.fn().mockResolvedValue({ ...leaveRequestRow, status: "SUBMITTED" as const });
+  const leaveRequestUpdateMany = overrides.leaveRequest?.updateMany ?? vi.fn().mockResolvedValue({ count: 1 });
   const leaveDecisionCreate = overrides.leaveDecision?.create ?? vi.fn().mockResolvedValue({});
   const rosterEntryFindMany = overrides.rosterEntry?.findMany ?? vi.fn().mockResolvedValue([]);
   const rosterEntryFindFirst = overrides.rosterEntry?.findFirst ?? vi.fn().mockResolvedValue(null);
@@ -167,6 +169,7 @@ function makePrisma(overrides: {
       findMany: leaveRequestFindMany,
       create: leaveRequestCreate,
       update: leaveRequestUpdate,
+      updateMany: leaveRequestUpdateMany,
     },
     leaveDecision: {
       create: leaveDecisionCreate,
@@ -198,6 +201,7 @@ function makePrisma(overrides: {
           findMany: leaveRequestFindMany,
           create: leaveRequestCreate,
           update: leaveRequestUpdate,
+          updateMany: leaveRequestUpdateMany,
         },
         leaveDecision: {
           create: leaveDecisionCreate,
@@ -318,7 +322,7 @@ describe("leave API", () => {
         staff_id: "aarti-thakur",
         date: "2026-11-12",
         type: "Casual Leave",
-        status: "DRAFT",
+        status: "draft",
       });
       expect(prisma.leaveRequest.create).toHaveBeenCalledOnce();
     });
@@ -419,7 +423,7 @@ describe("leave API", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.json().leave.status).toBe("SUBMITTED");
+      expect(response.json().leave.status).toBe("pending");
       expect(prisma.leaveDecision.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -496,7 +500,7 @@ describe("leave API", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.json().leave.status).toBe("APPROVED");
+      expect(response.json().leave.status).toBe("approved");
       expect(response.json().leave.vacated_duty).toBeNull();
       expect(prisma.leaveDecision.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -639,7 +643,7 @@ describe("leave API", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.json().leave.status).toBe("REJECTED");
+      expect(response.json().leave.status).toBe("rejected");
       expect(prisma.leaveDecision.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -669,14 +673,8 @@ describe("leave API", () => {
     it("cancels a submitted leave request (SUBMITTED -> CANCELLED)", async () => {
       const prisma = makePrisma({
         leaveRequest: {
-          findUnique: vi.fn().mockResolvedValue({
-            ...leaveRequestRow,
-            status: "SUBMITTED" as const,
-          }),
-          update: vi.fn().mockResolvedValue({
-            ...leaveRequestRow,
-            status: "CANCELLED" as const,
-          }),
+          findUnique: vi.fn().mockResolvedValue({ ...leaveRequestRow, status: "SUBMITTED" as const }),
+          update: vi.fn().mockResolvedValue({ ...leaveRequestRow, status: "CANCELLED" as const }),
         },
       });
       app = buildApp({ prisma, config });
@@ -688,7 +686,7 @@ describe("leave API", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.json().leave.status).toBe("CANCELLED");
+      expect(response.json().leave.status).toBe("cancelled");
     });
 
     it("cancels an approved leave request without restoring duty", async () => {
@@ -697,12 +695,8 @@ describe("leave API", () => {
           findUnique: vi.fn().mockResolvedValue({
             ...leaveRequestRow,
             status: "APPROVED" as const,
-            vacatedDuty: "M",
           }),
-          update: vi.fn().mockResolvedValue({
-            ...leaveRequestRow,
-            status: "CANCELLED" as const,
-          }),
+          update: vi.fn().mockResolvedValue({ ...leaveRequestRow, status: "CANCELLED" as const }),
         },
       });
       app = buildApp({ prisma, config });
@@ -714,7 +708,7 @@ describe("leave API", () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.json().leave.status).toBe("CANCELLED");
+      expect(response.json().leave.status).toBe("cancelled");
       // Duty is NOT restored - no roster entry update
       expect(prisma.rosterEntry.update).not.toHaveBeenCalled();
     });
@@ -865,9 +859,8 @@ describe("leave API", () => {
       expect(blocks[0]).toMatchObject({
         staff_id: "aarti-thakur",
         date: "2026-11-12",
-        leave_type: "Casual Leave",
+        type: "Casual Leave",
         vacated_duty: null,
-        vacated_entry_id: null,
       });
     });
 

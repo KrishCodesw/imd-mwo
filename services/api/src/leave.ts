@@ -34,15 +34,6 @@ type LeaveRequestRow = Prisma.LeaveRequestGetPayload<{
   };
 }>;
 
-type LeaveBlock = {
-  staff_id: string;
-  date: string;
-  leave_type: string;
-  vacated_duty: string | null;
-  vacated_entry_id: string | null;
-  location: string;
-};
-
 function sendNotFound(reply: FastifyReply, code: string, message: string) {
   return reply.code(404).send({ error: { code, message } });
 }
@@ -51,11 +42,11 @@ function dateKey(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-function isAdmin(authUser: { permissions: string[] }) {
-  return authUser.permissions.includes(PERMISSIONS.STAFF_READ);
+function isAdmin(authUser: { role: string }) {
+  return authUser.role === "ADMIN";
 }
 
-function canAccessStaff(authUser: { id: string; staffId: string | null; permissions: string[] }, targetStaffId: string) {
+function canAccessStaff(authUser: { id: string; staffId: string | null; permissions: string[]; role: string }, targetStaffId: string) {
   if (isAdmin(authUser)) return true;
   return authUser.staffId !== null && authUser.staffId === targetStaffId;
 }
@@ -260,23 +251,30 @@ export function registerLeaveRoutes(
         return sendError(reply, 400, "INVALID_TRANSITION", "Only draft leave requests can be submitted.");
       }
 
-      const updated = await tx.leaveRequest.update({
-        where: { id: params.data.id },
-        data: { status: PrismaLeaveStatus.SUBMITTED },
-        include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
-      });
+      try {
+        const updated = await tx.leaveRequest.update({
+          where: { id: params.data.id, status: PrismaLeaveStatus.DRAFT },
+          data: { status: PrismaLeaveStatus.SUBMITTED },
+          include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
+        });
 
-      await tx.leaveDecision.create({
-        data: {
-          leaveRequestId: params.data.id,
-          fromStatus: PrismaLeaveStatus.DRAFT,
-          toStatus: PrismaLeaveStatus.SUBMITTED,
-          decidedBy: auth.user.id,
-          reason: "Submitted by staff member.",
-        },
-      });
+        await tx.leaveDecision.create({
+          data: {
+            leaveRequestId: params.data.id,
+            fromStatus: PrismaLeaveStatus.DRAFT,
+            toStatus: PrismaLeaveStatus.SUBMITTED,
+            decidedBy: auth.user.id,
+            reason: "Submitted by staff member.",
+          },
+        });
 
-      return { leave: toLeaveResponse(updated) };
+        return { leave: toLeaveResponse(updated) };
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return sendError(reply, 400, "INVALID_TRANSITION", "Only draft leave requests can be submitted.");
+        }
+        throw error;
+      }
     }) as unknown as { leave: ReturnType<typeof toLeaveResponse> };
   });
 
@@ -300,6 +298,10 @@ export function registerLeaveRoutes(
         include: { staff: true },
       });
       if (!leaveRequest) return sendNotFound(reply, "LEAVE_NOT_FOUND", "The leave request does not exist.");
+
+      if (!canAccessStaff(auth.user, leaveRequest.staffId)) {
+        return sendError(reply, 403, "FORBIDDEN", "You do not have permission to perform this action.");
+      }
 
       if (leaveRequest.status !== PrismaLeaveStatus.SUBMITTED) {
         return sendError(reply, 400, "INVALID_TRANSITION", "Only submitted leave requests can be approved.");
@@ -329,29 +331,37 @@ export function registerLeaveRoutes(
         vacatedEntryId = rosterEntries[0]!.id;
       }
 
-      const updated = await tx.leaveRequest.update({
-        where: { id: params.data.id },
-        data: {
-          status: PrismaLeaveStatus.APPROVED,
-          decidedAt: new Date(),
-          decidedBy: auth.user.id,
-          vacatedDuty,
-          vacatedEntryId,
-        },
-        include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
-      });
+      // Atomic update with status precondition to prevent concurrent double-write
+      try {
+        const updated = await tx.leaveRequest.update({
+          where: { id: params.data.id, status: PrismaLeaveStatus.SUBMITTED },
+          data: {
+            status: PrismaLeaveStatus.APPROVED,
+            decidedAt: new Date(),
+            decidedBy: auth.user.id,
+            vacatedDuty,
+            vacatedEntryId,
+          },
+          include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
+        });
 
-      await tx.leaveDecision.create({
-        data: {
-          leaveRequestId: params.data.id,
-          fromStatus: PrismaLeaveStatus.SUBMITTED,
-          toStatus: PrismaLeaveStatus.APPROVED,
-          decidedBy: auth.user.id,
-          reason: "Leave approved.",
-        },
-      });
+        await tx.leaveDecision.create({
+          data: {
+            leaveRequestId: params.data.id,
+            fromStatus: PrismaLeaveStatus.SUBMITTED,
+            toStatus: PrismaLeaveStatus.APPROVED,
+            decidedBy: auth.user.id,
+            reason: "Leave approved.",
+          },
+        });
 
-      return { leave: toLeaveResponse(updated) };
+        return { leave: toLeaveResponse(updated) };
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return sendError(reply, 400, "INVALID_TRANSITION", "Only submitted leave requests can be approved.");
+        }
+        throw error;
+      }
     }) as unknown as { leave: ReturnType<typeof toLeaveResponse> };
   });
 
@@ -380,27 +390,34 @@ export function registerLeaveRoutes(
         return sendError(reply, 400, "INVALID_TRANSITION", "Only submitted leave requests can be rejected.");
       }
 
-      const updated = await tx.leaveRequest.update({
-        where: { id: params.data.id },
-        data: {
-          status: PrismaLeaveStatus.REJECTED,
-          decidedAt: new Date(),
-          decidedBy: auth.user.id,
-        },
-        include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
-      });
+      try {
+        const updated = await tx.leaveRequest.update({
+          where: { id: params.data.id, status: PrismaLeaveStatus.SUBMITTED },
+          data: {
+            status: PrismaLeaveStatus.REJECTED,
+            decidedAt: new Date(),
+            decidedBy: auth.user.id,
+          },
+          include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
+        });
 
-      await tx.leaveDecision.create({
-        data: {
-          leaveRequestId: params.data.id,
-          fromStatus: PrismaLeaveStatus.SUBMITTED,
-          toStatus: PrismaLeaveStatus.REJECTED,
-          decidedBy: auth.user.id,
-          reason: "Leave rejected.",
-        },
-      });
+        await tx.leaveDecision.create({
+          data: {
+            leaveRequestId: params.data.id,
+            fromStatus: PrismaLeaveStatus.SUBMITTED,
+            toStatus: PrismaLeaveStatus.REJECTED,
+            decidedBy: auth.user.id,
+            reason: "Leave rejected.",
+          },
+        });
 
-      return { leave: toLeaveResponse(updated) };
+        return { leave: toLeaveResponse(updated) };
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return sendError(reply, 400, "INVALID_TRANSITION", "Only submitted leave requests can be rejected.");
+        }
+        throw error;
+      }
     }) as unknown as { leave: ReturnType<typeof toLeaveResponse> };
   });
 
@@ -434,23 +451,31 @@ export function registerLeaveRoutes(
           "This leave request cannot be cancelled in its current status.");
       }
 
-      const updated = await tx.leaveRequest.update({
-        where: { id: params.data.id },
-        data: { status: PrismaLeaveStatus.CANCELLED },
-        include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
-      });
+      try {
+        const updated = await tx.leaveRequest.update({
+          where: { id: params.data.id, status: leaveRequest.status },
+          data: { status: PrismaLeaveStatus.CANCELLED },
+          include: { staff: true, typeRef: true, decisions: { orderBy: { decidedAt: "desc" } } },
+        });
 
-      await tx.leaveDecision.create({
-        data: {
-          leaveRequestId: params.data.id,
-          fromStatus: leaveRequest.status,
-          toStatus: PrismaLeaveStatus.CANCELLED,
-          decidedBy: auth.user.id,
-          reason: "Leave cancelled.",
-        },
-      });
+        await tx.leaveDecision.create({
+          data: {
+            leaveRequestId: params.data.id,
+            fromStatus: leaveRequest.status,
+            toStatus: PrismaLeaveStatus.CANCELLED,
+            decidedBy: auth.user.id,
+            reason: "Leave cancelled.",
+          },
+        });
 
-      return { leave: toLeaveResponse(updated) };
+        return { leave: toLeaveResponse(updated) };
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return sendError(reply, 400, "INVALID_TRANSITION",
+            "This leave request cannot be cancelled in its current status.");
+        }
+        throw error;
+      }
     }) as unknown as { leave: ReturnType<typeof toLeaveResponse> };
   });
 
@@ -482,30 +507,95 @@ export function registerLeaveRoutes(
         status: PrismaLeaveStatus.APPROVED,
         date: { gte: start, lt: end },
       },
-      include: { staff: true },
     });
 
-    return { blocks: blocks.map((b): LeaveBlock => ({
+    return { blocks: blocks.map((b) => ({
       staff_id: b.staffId,
       date: dateKey(b.date),
-      leave_type: b.type,
+      type: b.type,
       vacated_duty: b.vacatedDuty,
-      vacated_entry_id: b.vacatedEntryId,
-      location: b.staff.groupName, // best-effort; roster entry location not stored on leave
     })) };
+  });
+
+  // GET /api/leave/balance — read-only leave balance (configurable, not auto-calculated)
+  app.get("/api/leave/balance", {
+    schema: {
+      tags: ["Leave"],
+      summary: "Get leave balance for a staff member",
+      security: [{ bearerAuth: [] }],
+      querystring: {
+        type: "object",
+        properties: {
+          staffId: { type: "string", minLength: 1 },
+          year: { type: "integer", minimum: 1900, maximum: 2100 },
+          leaveType: { type: "string", minLength: 1 },
+        },
+      },
+    },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.LEAVE_READ)],
+  }, async (request, reply) => {
+    const auth = request.auth!;
+    const query = z.object({
+      staffId: z.string().min(1).optional(),
+      year: z.coerce.number().int().min(1900).max(2100).optional(),
+      leaveType: z.string().min(1).optional(),
+    }).safeParse(request.query);
+    if (!query.success) return sendValidationError(reply, query.error.issues);
+
+    const targetStaffId = query.data.staffId ?? auth.user.staffId;
+
+    if (!isAdmin(auth.user)) {
+      if (auth.user.staffId === null) {
+        return { balances: [] };
+      }
+      if (targetStaffId !== auth.user.staffId) {
+        return sendError(reply, 403, "FORBIDDEN", "You do not have permission to perform this action.");
+      }
+    } else if (!targetStaffId) {
+      return sendError(reply, 400, "VALIDATION_ERROR", "staffId is required for admin balance queries.");
+    }
+
+    const staff = await prisma.staff.findUnique({ where: { id: targetStaffId } });
+    if (!staff) return sendNotFound(reply, "STAFF_NOT_FOUND", "The staff member does not exist.");
+
+    const filters: Prisma.LeaveBalanceWhereInput = { staffId: targetStaffId };
+    if (query.data.year) filters.year = query.data.year;
+    if (query.data.leaveType) filters.leaveType = query.data.leaveType;
+
+    const balances = await prisma.leaveBalance.findMany({
+      where: filters,
+      include: { typeRef: true },
+      orderBy: [{ year: "asc" }, { leaveType: "asc" }],
+    });
+
+    return {
+      staff_id: targetStaffId,
+      staff_name: staff.name,
+      balances: balances.map((b) => ({
+        leave_type: b.leaveType,
+        year: b.year,
+        balance: b.balance,
+      })),
+    };
   });
 }
 
 function toLeaveResponse(row: LeaveRequestRow) {
+  const statusMap: Record<string, string> = {
+    DRAFT: "draft",
+    SUBMITTED: "pending",
+    APPROVED: "approved",
+    REJECTED: "rejected",
+    CANCELLED: "cancelled",
+  };
   return {
     id: row.id,
     staff_id: row.staffId,
-    staff_name: row.staff.name,
     date: dateKey(row.date),
     type: row.type,
-    status: row.status,
+    status: statusMap[row.status] ?? row.status,
     vacated_duty: row.vacatedDuty,
-    vacated_entry_id: row.vacatedEntryId,
+    approved_by: row.decidedBy ?? null,
     decided_at: row.decidedAt?.toISOString() ?? null,
     decided_by: row.decidedBy ?? null,
     decision_reason: row.decisionReason ?? null,
@@ -513,10 +603,12 @@ function toLeaveResponse(row: LeaveRequestRow) {
     applied_by: row.appliedBy,
     remarks: row.remarks ?? null,
     source: row.source ?? null,
+    vacated_entry_id: row.vacatedEntryId,
+    staff_name: row.staff.name,
     decisions: row.decisions.map((d) => ({
       id: d.id,
-      from_status: d.fromStatus,
-      to_status: d.toStatus,
+      from_status: statusMap[d.fromStatus] ?? d.fromStatus,
+      to_status: statusMap[d.toStatus] ?? d.toStatus,
       decided_by: d.decidedBy,
       decided_at: d.decidedAt.toISOString(),
       reason: d.reason ?? null,
