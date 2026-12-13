@@ -77,3 +77,19 @@ The four validation rules in `solver/src/validation.ts` are treated as confirmed
 No thresholds are hard-coded: minimum staffing numbers, rest hours, and eligibility matrices come from `ValidationConfig` passed to `validateRoster`. Rules that need configuration but have none return `STAFFING_RULE_NOT_CONFIGURED`, `NOT_EVALUATED`, or `NEEDS_ADMIN_REVIEW` instead of failing, per CORE-006, STAFFING-005 and REST-004 in `docs/rules.md`.
 
 These are implementation assumptions, not confirmed MWO policy. Check `docs/rules.md` before using any value in live roster validation.
+
+## Leave data model assumptions
+
+Used in `services/api/src/leave.ts`. Every value is configuration or implementation detail; none is a confirmed MWO rule or policy. See `docs/rules.md` section 10 and open questions D1, D2, D4.
+
+- Leave requests use a **single date** (matching `docs/contracts/leave.schema.json` v0). Multi-day date ranges are deferred to a future contract v1 change requiring Track A+B+C approval.
+- The five leave types observed in sample sheets (`Casual Leave`, `Earned Leave`, `Paternity Leave`, `Restricted Holiday`, `Compensatory Leave`) are seeded as `isSample = true` in the `leave_types` table. `CH` is excluded (unresolved in D1). Leave types are configured in the database, not hardcoded in code.
+- The default leave approver is the `ADMIN` role (via `LEAVE_APPROVE` permission). This is an engineering default subject to change when MWO answers D2 ("Who approves each leave type?").
+- Employees can create/submit/cancel their own leave requests only (scoped to their linked `staffId`). They cannot approve or reject any leave.
+- Only **APPROVED** leave blocks an assignment. SUBMITTED (pending) leave does not remove the assigned duty (LEAVE-005, LEAVE-006).
+- On approval, `vacated_duty` is set to the duty code of the roster entry for that staff+date (if exactly one exists). If none exist, `vacated_duty` is null. If multiple exist, approval returns `400 AMBIGUOUS_VACATED_DUTY` and requires manual admin resolution (DUTY-009 unresolved). The original roster entry is **not** deleted (LEAVE-006).
+- On cancellation of APPROVED leave, the duty is **not** auto-restored. The admin must restore it separately via the roster entry API (LEAVE-010).
+- Leave balances are stored in a read-only, admin-settable `leave_balances` table. Leave transitions never modify balances. Automatic balance calculation is disabled per §22.2 (D4 unresolved).
+- Every status transition writes a `LeaveDecision` audit row (`from_status`, `to_status`, `decided_by`, `decided_at`, `reason`).
+- `GET /api/leave/blocks?month=YYYY-MM` returns APPROVED leave only as `{staff_id, date, leave_type, vacated_duty, vacated_entry_id, location}` for consumption by the Track C solver. SUBMITTED leave is excluded.
+

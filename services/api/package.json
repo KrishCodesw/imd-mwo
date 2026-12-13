@@ -15,8 +15,9 @@
     "prisma:validate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js validate",
     "prisma:migrate:dev": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev",
     "prisma:migrate:deploy": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate deploy",
+    "prisma:migrate:resolve": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate resolve --rolled-back 20261213000000_add_leave_model",
     "db:seed": "node --env-file-if-exists=../../.env --import=tsx src/seed.ts",
-    "test:integration": "vitest run --no-file-parallelism tests/roster.integration.test.ts tests/auth.integration.test.ts"
+    "test:integration": "vitest run --no-file-parallelism tests/roster.integration.test.ts tests/auth.integration.test.ts tests/leave.integration.test.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

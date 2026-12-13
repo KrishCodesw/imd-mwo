@@ -13,6 +13,9 @@ export const PERMISSIONS = {
   SESSION_MANAGE_SELF: "session:manage:self",
   SESSION_MANAGE_ANY: "session:manage:any",
   USER_MANAGE: "user:manage",
+  LEAVE_READ: "leave:read",
+  LEAVE_WRITE: "leave:write",
+  LEAVE_APPROVE: "leave:approve",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -23,6 +26,8 @@ export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     PERMISSIONS.ROSTER_READ,
     PERMISSIONS.STAFF_READ_SELF,
     PERMISSIONS.SESSION_MANAGE_SELF,
+    PERMISSIONS.LEAVE_READ,
+    PERMISSIONS.LEAVE_WRITE,
   ],
 };
 
@@ -34,4 +39,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.SESSION_MANAGE_SELF]: "View and revoke the signed-in user's sessions.",
   [PERMISSIONS.SESSION_MANAGE_ANY]: "View and revoke another user's sessions.",
   [PERMISSIONS.USER_MANAGE]: "Administrative user management.",
+  [PERMISSIONS.LEAVE_READ]: "Read leave requests and balances.",
+  [PERMISSIONS.LEAVE_WRITE]: "Create, submit, and cancel own leave requests (admins: any staff).",
+  [PERMISSIONS.LEAVE_APPROVE]: "Approve or reject leave requests.",
 };
