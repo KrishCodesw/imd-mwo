@@ -111,3 +111,9 @@ Used in `solver/src/sheet.ts`, `solver/src/sheet-html.ts`, `services/api/src/she
 - **Printing is browser print.** `GET /api/sheets/:id/print` returns one self-contained HTML page. The browser prints it or saves it as PDF, so there is no server-side PDF dependency. The page carries no "For Head" signature block, because the signing authority and issue process are unconfirmed (`CORE-008`, `SHEET-013`, `SHEET-015`, `F2`, `F3`).
 - **The sample data does not pass its own duplicate-duty rule.** Loading `seed/sample_duty_arrangements.json` gives staff `avinash-sarvekar` two duties on 2026-10-30 at MWO (`N` and `M`), so `validateRoster` returns `DUPLICATE_DUTY` for month 2026-10 and any roster write for that month is rejected until an admin resolves it. This is source data, not an MWO rule.
 
+## Database setup and deployment
+
+- **Permissions are database rows.** `services/api/src/auth/rbac.ts` holds the source list, and `db:seed` copies it into `permissions` and `role_permissions`. A migration does not grant a new permission to an existing database, so a branch that adds one must be followed by `npm run db:seed --workspace @imd-mwo/api`. Until then the new route answers `403 FORBIDDEN`, which is indistinguishable from an ordinary access denial.
+- **`db:seed` is idempotent but not read-only.** It upserts staff, sample roster entries and leave types by deterministic key, resets the seeded account passwords from `.env`, and deletes `role_permissions` rows that the current register no longer grants.
+- **The append-only trigger is a guard rail, not a vault.** `audit_events` rejects `UPDATE` and `DELETE` for normal SQL through the `audit_events_append_only` trigger. The table owner can still disable it with `ALTER TABLE ... DISABLE TRIGGER`. A production guarantee needs the API to connect as a role without `UPDATE` or `DELETE` on `audit_events`, or an external append-only store (`DATA-004`, `DATA-008`).
+

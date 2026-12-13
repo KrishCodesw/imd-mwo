@@ -85,6 +85,11 @@ Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
    Fill in `ACCESS_TOKEN_SECRET`, `SEED_ADMIN_*` and `SEED_EMPLOYEE_*` in `.env` first.
    The sample values are for local development only.
 
+   Re-run `npm run db:seed --workspace @imd-mwo/api` after pulling a branch that adds a
+   permission, a staff member or a sample roster row. Roles and permissions are database
+   rows, so a migration does not grant them, and a missing permission only shows up as a
+   `403 FORBIDDEN` on the new route. See `docs/assumptions.md`.
+
 5. Start the API:
 
    ```bash
