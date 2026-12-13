@@ -11,6 +11,7 @@ import { createAuthService } from "./auth/service.js";
 import { loadConfig, type AppConfig } from "./config.js";
 import { AppError, errorBody } from "./http/errors.js";
 import { registerRosterRoutes } from "./roster.js";
+import { registerLeaveRoutes } from "./leave.js";
 
 export type AppOptions = {
   prisma?: PrismaClient;
@@ -177,6 +178,7 @@ export function buildApp(options: AppOptions = {}) {
   void app.register(async (api) => {
     registerAuthRoutes(api, authService, authGuards);
     registerRosterRoutes(api, prisma, authGuards);
+    registerLeaveRoutes(api, prisma, authGuards);
   });
 
   if (ownsPrismaClient) {

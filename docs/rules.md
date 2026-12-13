@@ -393,11 +393,11 @@ The DoPT website lists the Central Civil Services (Leave) Rules, 1972. The suppl
 | ID | Status | Rule | Authority / evidence | Implementation |
 |---|---|---|---|---|
 | LEAVE-001 | `OBSERVED` | The draft leave contract has a staff ID, date, type, status and vacated duty. | `docs/contracts/leave.schema.json`. | `PARTIAL` |
-| LEAVE-002 | `PROPOSED` | Keep leave records separate from roster assignments and attendance records. | Data model safeguard. | `NOT IMPLEMENTED` |
-| LEAVE-003 | `PROPOSED` | Record the leave type, start and end, requester, approver, decision time and remarks. | Workflow proposal. | `NOT IMPLEMENTED` |
+| LEAVE-002 | `PROPOSED` | Keep leave records separate from roster assignments and attendance records. | Data model safeguard. | `PARTIAL` |
+| LEAVE-003 | `PROPOSED` | Record the leave type, start and end, requester, approver, decision time and remarks. | Workflow proposal. | `PARTIAL` |
 | LEAVE-004 | `PROPOSED` | Use the states `DRAFT`, `SUBMITTED`, `APPROVED`, `REJECTED` and `CANCELLED`. | Workflow proposal. | `PARTIAL` |
-| LEAVE-005 | `PROPOSED` | Only approved leave blocks an assignment. | Safe workflow proposal. | `NOT IMPLEMENTED` |
-| LEAVE-006 | `PROPOSED` | Show submitted leave as pending. Do not remove the assigned duty. | Safe workflow proposal. | `NOT IMPLEMENTED` |
+| LEAVE-005 | `PROPOSED` | Only approved leave blocks an assignment. | Safe workflow proposal. | `PARTIAL` |
+| LEAVE-006 | `PROPOSED` | Show submitted leave as pending. Do not remove the assigned duty. | Safe workflow proposal. | `PARTIAL` |
 | LEAVE-007 | `PROPOSED` | Record the duty that approved leave vacates. Keep the original assignment in history. | Traceability proposal. | `PARTIAL` |
 | LEAVE-008 | `PROPOSED` | Set the vacated duty to null when leave does not remove an assigned duty. | Draft contract assumption. | `PARTIAL` |
 | LEAVE-009 | `PROPOSED` | Create a cover requirement when approved leave creates a staffing gap. Do not assign cover automatically. | Cover safety proposal. | `NOT IMPLEMENTED` |
@@ -406,7 +406,7 @@ The DoPT website lists the Central Civil Services (Leave) Rules, 1972. The suppl
 | LEAVE-012 | `UNRESOLVED` | MWO has not confirmed whether another IMD system holds approved leave or leave balances. | Admin questions D3 and D4. | `NOT IMPLEMENTED` |
 | LEAVE-013 | `UNRESOLVED` | MWO has not confirmed half-day rules, cancellation rules or whether every leave gap needs cover. | Admin questions D5 and D2. | `NOT IMPLEMENTED` |
 | LEAVE-014 | `UNRESOLVED` | The earlier draft schema assumes no more than one leave record for a staff member on a date. MWO has not confirmed this limit or how overlapping and partial-day leave must work. | Earlier schema draft assumption. | `NOT IMPLEMENTED` |
-| LEAVE-015 | `PROPOSED` | Keep leave balances read-only or omit them until the applicable entitlement source, employee coverage and balance rules are known. | Leave data safeguard from the provisional rules baseline. | `NOT IMPLEMENTED` |
+| LEAVE-015 | `PROPOSED` | Keep leave balances read-only or omit them until the applicable entitlement source, employee coverage and balance rules are known. | Leave data safeguard from the provisional rules baseline. | `PARTIAL` |
 
 Do not treat roster submission as approval of a leave request. The confirmed admin-submit decision applies to roster changes only.
 

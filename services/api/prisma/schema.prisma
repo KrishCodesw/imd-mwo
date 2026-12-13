@@ -14,6 +14,76 @@ enum RosterEntrySource {
   leave
 }
 
+enum LeaveStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model LeaveType {
+  id        String   @id @default(cuid()) @map("id")
+  code      String   @unique @map("code")
+  label     String   @map("label")
+  isSample  Boolean  @default(false) @map("is_sample")
+  active    Boolean  @default(true) @map("active")
+  requests  LeaveRequest[]
+  balances  LeaveBalance[]
+
+  @@map("leave_types")
+}
+
+model LeaveRequest {
+  id               String        @id @default(cuid()) @map("id")
+  staffId          String        @map("staff_id")
+  date             DateTime      @db.Date @map("date")
+  type             String        @map("type")
+  status           LeaveStatus   @default(DRAFT) @map("status")
+  vacatedDuty      String?       @map("vacated_duty")
+  vacatedEntryId   String?       @map("vacated_entry_id")
+  decidedAt        DateTime?     @map("decided_at")
+  decidedBy        String?       @map("decided_by")
+  decisionReason   String?       @map("decision_reason")
+  appliedAt        DateTime      @default(now()) @map("applied_at")
+  appliedBy        String        @map("applied_by")
+  remarks          String?       @map("remarks")
+  source           String?       @map("source")
+  decisions        LeaveDecision[]
+  staff            Staff         @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  typeRef          LeaveType     @relation(fields: [type], references: [code], onDelete: Restrict)
+
+  @@index([staffId, date])
+  @@index([date])
+  @@index([status])
+  @@map("leave_requests")
+}
+
+model LeaveDecision {
+  id             String   @id @default(cuid()) @map("id")
+  leaveRequestId String   @map("leave_request_id")
+  fromStatus     LeaveStatus @map("from_status")
+  toStatus       LeaveStatus @map("to_status")
+  decidedBy      String   @map("decided_by")
+  decidedAt      DateTime @default(now()) @map("decided_at")
+  reason         String?  @map("reason")
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+
+  @@map("leave_decisions")
+}
+
+model LeaveBalance {
+  staffId     String @map("staff_id")
+  leaveType   String @map("leave_type")
+  year        Int    @map("year")
+  balance     Float  @default(0) @map("balance")
+  staff       Staff  @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  typeRef     LeaveType @relation(fields: [leaveType], references: [code], onDelete: Restrict)
+
+  @@id([staffId, leaveType, year])
+  @@map("leave_balances")
+}
+
 model Staff {
   id            String        @id
   name          String
@@ -21,6 +91,8 @@ model Staff {
   groupName     String        @map("group_name")
   active        Boolean       @default(true)
   rosterEntries RosterEntry[]
+  leaveRequests LeaveRequest[]
+  leaveBalances LeaveBalance[]
   user          User?
 
   @@map("staff")
