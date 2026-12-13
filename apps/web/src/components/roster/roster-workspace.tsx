@@ -45,6 +45,8 @@ import {
 } from "@/lib/api/client";
 import type { RosterLocation } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/provider";
+import { useCompactViewport } from "@/lib/use-compact-viewport";
+import { MobileRoster } from "@/components/roster/mobile/mobile-roster";
 
 type RosterWorkspaceProps = {
   initialDate: string;
@@ -57,6 +59,7 @@ const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
 
 export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const { user, canWriteRoster } = useAuth();
+  const isCompact = useCompactViewport();
   const roleLabel = user?.role === "EMPLOYEE" ? "EMPLOYEE" : "ADMIN";
   const initialParts = parseIsoDate(initialDate);
   const [selectedDate, setSelectedDate] = useState(() =>
@@ -525,6 +528,41 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [canWriteRoster]);
+
+  if (isCompact) {
+    return (
+      <MobileRoster
+        roleLabel={roleLabel}
+        month={month}
+        monthLabel={monthLabel}
+        selectedDate={selectedDate}
+        view={view}
+        status={status}
+        error={error}
+        onRetry={retry}
+        canWriteRoster={canWriteRoster}
+        currentStaffId={user?.staff_id ?? null}
+        currentStaffName={user?.name ?? null}
+        editMode={effectiveEditMode}
+        draftActions={draftActions}
+        draftCount={draftCount(draftState)}
+        conflicts={conflicts}
+        submitStatus={submitStatus}
+        canUndo={canUndo}
+        onSelectDate={handleDateChange}
+        onMonthChange={handleMonthChange}
+        onToggleEditMode={handleToggleEditMode}
+        onStageCreate={handleStageCreate}
+        onStageUpdate={handleStageUpdate}
+        onStageDelete={handleStageDelete}
+        onRemoveDraft={handleRemoveDraft}
+        onSubmit={handleSubmit}
+        onDiscardAll={handleDiscardAll}
+        onUndo={handleUndo}
+        onDismissConflicts={() => setConflicts([])}
+      />
+    );
+  }
 
   if (status === "error") {
     return (
