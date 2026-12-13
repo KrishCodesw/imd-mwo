@@ -1,0 +1,54 @@
+{
+  "sheet_id": "sheet-2026-11-12-001",
+  "sheet_date": "2026-10-28",
+  "month": "2026-10",
+  "location": null,
+  "generated_at": "2026-10-28T06:30:00.000Z",
+  "generated_by": "admin@mwo.local",
+  "rows": [
+    {
+      "sheet_date": "2026-10-28",
+      "location": "MWO",
+      "date": "2026-10-29",
+      "name": "Aarti Thakur",
+      "designation": "Meteorologist-A",
+      "duty": "E",
+      "leave_type": null,
+      "remark": "",
+      "kind": "roster"
+    },
+    {
+      "sheet_date": "2026-10-28",
+      "location": "MWO",
+      "date": "2026-10-29",
+      "name": "Amit Kumar",
+      "designation": "Meteorologist-A",
+      "duty": "E",
+      "leave_type": "Restricted Holiday",
+      "remark": "",
+      "kind": "leave"
+    },
+    {
+      "sheet_date": "2026-10-28",
+      "location": "Juhu",
+      "date": "2026-10-29",
+      "name": "Aakanksha Tirpude",
+      "designation": "Scientific Assistant",
+      "duty": "EJ",
+      "leave_type": null,
+      "remark": "",
+      "kind": "cover"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "COVER_REMARKS_UNAVAILABLE",
+      "message": "Cover remarks and swap links need the cover and swap ledger (Issue #10)."
+    }
+  ],
+  "source": {
+    "rules_version": "docs/rules.md working baseline 1.0",
+    "roster_version": null,
+    "roster_month": "2026-10"
+  }
+}

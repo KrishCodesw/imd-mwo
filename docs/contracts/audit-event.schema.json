@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/audit-event.schema.json",
+  "title": "AuditEvent (v0)",
+  "description": "One append-only audit record for a roster change, a roster submission or a generated sheet (DATA-004, CORE-004). Leave transitions are written by the leave model as leave_decision records and are read into the same list, marked by source. Draft: needs approval from Tracks A, B and C.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "occurred_at", "actor", "action", "target_type", "target_id", "source"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "email": {"type": ["string", "null"]},
+        "role": {"type": ["string", "null"]}
+      }
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "roster_entry_created",
+        "roster_entry_updated",
+        "roster_entry_deleted",
+        "roster_submitted",
+        "sheet_generated",
+        "leave_submitted",
+        "leave_approved",
+        "leave_rejected",
+        "leave_cancelled"
+      ]
+    },
+    "target_type": {
+      "type": "string",
+      "enum": ["roster_entry", "roster_month", "generated_sheet", "leave_request"]
+    },
+    "target_id": {"type": "string", "minLength": 1},
+    "before": {"type": ["object", "null"]},
+    "after": {"type": ["object", "null"]},
+    "reason": {"type": ["string", "null"]},
+    "source": {"type": "string", "enum": ["api", "leave_decision"]}
+  }
+}

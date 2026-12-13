@@ -1,0 +1,24 @@
+{
+  "id": "audit-0001",
+  "occurred_at": "2026-10-28T06:30:00.000Z",
+  "actor": {
+    "id": "user-admin-1",
+    "email": "admin@mwo.local",
+    "role": "ADMIN"
+  },
+  "action": "roster_entry_updated",
+  "target_type": "roster_entry",
+  "target_id": "entry-0001",
+  "before": {
+    "duty": "M",
+    "location": "MWO",
+    "date": "2026-10-29"
+  },
+  "after": {
+    "duty": "E",
+    "location": "MWO",
+    "date": "2026-10-29"
+  },
+  "reason": null,
+  "source": "api"
+}
