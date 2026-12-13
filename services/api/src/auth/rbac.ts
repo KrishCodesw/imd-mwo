@@ -16,6 +16,9 @@ export const PERMISSIONS = {
   LEAVE_READ: "leave:read",
   LEAVE_WRITE: "leave:write",
   LEAVE_APPROVE: "leave:approve",
+  SHEET_READ: "sheet:read",
+  SHEET_GENERATE: "sheet:generate",
+  AUDIT_READ: "audit:read",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -42,4 +45,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.LEAVE_READ]: "Read leave requests and balances.",
   [PERMISSIONS.LEAVE_WRITE]: "Create, submit, and cancel own leave requests (admins: any staff).",
   [PERMISSIONS.LEAVE_APPROVE]: "Approve or reject leave requests.",
+  [PERMISSIONS.SHEET_READ]: "Read generated duty arrangement sheets.",
+  [PERMISSIONS.SHEET_GENERATE]: "Generate a duty arrangement sheet and submit a roster month.",
+  [PERMISSIONS.AUDIT_READ]: "Read the audit history.",
 };

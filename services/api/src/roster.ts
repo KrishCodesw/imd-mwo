@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import type { AuthGuards } from "./auth/guards.js";
 import { PERMISSIONS } from "./auth/rbac.js";
+import { recordAuditEvent } from "./audit.js";
 import { sendError } from "./http/errors.js";
 import {
   type RosterEntry,
@@ -107,8 +108,24 @@ function toRosterView(month: string, rows: RosterRow[]) {
   };
 }
 
-function entryResponse(row: RosterRow) {
+/** Values recorded in the audit trail for a roster entry. */
+function entryAuditPayload(row: {
+  staffId: string;
+  date: Date;
+  location: string;
+  duty: string;
+  source: string;
+}) {
   return {
+    staff_id: row.staffId,
+    date: dateKey(row.date),
+    location: row.location,
+    duty: row.duty,
+    source: row.source,
+  };
+}
+
+function entryResponse(row: RosterRow) {  return {
     id: row.id,
     staff_id: row.staffId,
     date: dateKey(row.date),
@@ -300,15 +317,27 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     const sendResult = sendValidationResults(reply, results);
     if (sendResult.statusCode === 400) return sendResult;
 
-    const row = await prisma.rosterEntry.create({
-      data: {
-        staffId: body.data.staff_id,
-        date: new Date(body.data.date + "T00:00:00.000Z"),
-        location: body.data.location,
-        duty: body.data.duty,
-        source: "override",
-      },
-      include: { staff: true },
+    const row = await prisma.$transaction(async (tx) => {
+      const created = await tx.rosterEntry.create({
+        data: {
+          staffId: body.data.staff_id,
+          date: new Date(body.data.date + "T00:00:00.000Z"),
+          location: body.data.location,
+          duty: body.data.duty,
+          source: "override",
+        },
+        include: { staff: true },
+      });
+      await recordAuditEvent(tx, {
+        actor: request.auth!.user,
+        action: "ROSTER_ENTRY_CREATED",
+        targetType: "roster_entry",
+        targetId: created.id,
+        scopeMonth: params.data.month,
+        before: null,
+        after: entryAuditPayload(created),
+      });
+      return created;
     });
     return reply.code(201).send({ entry: entryResponse(row) });
   });
@@ -370,10 +399,22 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     if (sendResult.statusCode === 400) return sendResult;
 
     try {
-      const row = await prisma.rosterEntry.update({
-        where: { id: params.data.entryId },
-        data: { ...body.data, source: "override" },
-        include: { staff: true },
+      const row = await prisma.$transaction(async (tx) => {
+        const updated = await tx.rosterEntry.update({
+          where: { id: params.data.entryId },
+          data: { ...body.data, source: "override" },
+          include: { staff: true },
+        });
+        await recordAuditEvent(tx, {
+          actor: request.auth!.user,
+          action: "ROSTER_ENTRY_UPDATED",
+          targetType: "roster_entry",
+          targetId: updated.id,
+          scopeMonth: params.data.month,
+          before: entryAuditPayload(existing),
+          after: entryAuditPayload(updated),
+        });
+        return updated;
       });
       return { entry: entryResponse(row) };
     } catch (error) {
@@ -424,7 +465,18 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     if (sendResult.statusCode === 400) return sendResult;
 
     try {
-      await prisma.rosterEntry.delete({ where: { id: params.data.entryId } });
+      await prisma.$transaction(async (tx) => {
+        await tx.rosterEntry.delete({ where: { id: params.data.entryId } });
+        await recordAuditEvent(tx, {
+          actor: request.auth!.user,
+          action: "ROSTER_ENTRY_DELETED",
+          targetType: "roster_entry",
+          targetId: params.data.entryId,
+          scopeMonth: params.data.month,
+          before: entryAuditPayload(existing),
+          after: null,
+        });
+      });
       return reply.code(204).send();
     } catch (error) {
       if (isRecordNotFound(error)) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
