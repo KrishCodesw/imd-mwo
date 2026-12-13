@@ -91,5 +91,23 @@ Used in `services/api/src/leave.ts`. Every value is configuration or implementat
 - On cancellation of APPROVED leave, the duty is **not** auto-restored. The admin must restore it separately via the roster entry API (LEAVE-010).
 - Leave balances are stored in a read-only, admin-settable `leave_balances` table. Leave transitions never modify balances. Automatic balance calculation is disabled per §22.2 (D4 unresolved).
 - Every status transition writes a `LeaveDecision` audit row (`from_status`, `to_status`, `decided_by`, `decided_at`, `reason`).
-- `GET /api/leave/blocks?month=YYYY-MM` returns APPROVED leave only as `{staff_id, date, leave_type, vacated_duty, vacated_entry_id, location}` for consumption by the Track C solver. SUBMITTED leave is excluded.
+- `GET /api/leave/blocks?month=YYYY-MM` returns APPROVED leave only as `{staff_id, date, type, vacated_duty}`. SUBMITTED leave is excluded. The endpoint does not return a location, so the sheet generator reads the roster entries directly instead of using it.
+
+## Duty arrangement sheet assumptions
+
+Used in `solver/src/sheet.ts`, `solver/src/sheet-html.ts`, `services/api/src/sheets.ts` and `services/api/src/audit.ts`. None of these is a confirmed MWO rule.
+
+- **Row precedence.** For one staff member on one duty date, an APPROVED leave record replaces the roster row and the leave type is added. The duty code is copied from the roster entry, because the sample sheets keep the duty next to the leave type. A roster entry with source `cover` becomes a `cover` row. Every other entry becomes a `roster` row. This precedence is a project decision, not an MWO rule.
+- **Leave never deletes the duty.** Leave approval keeps the roster entry (`LEAVE-006`), so a generated sheet shows one leave row where the sample sheet shows a leave row, not two rows.
+- **Sample remarks are not reproduced.** The remarks "Approved", "As per roster", "In place of …" and "Cancelled" are source artefacts. The generated sheet leaves `remark` empty and reports the difference, rather than inventing wording (`SHEET-009`, `SHEET-012`).
+- **Cancelled rows are unavailable.** There is no cancelled record until the cover and swap ledger exists (Issue #10). Every generated sheet therefore reports `CANCELLED_ROWS_UNAVAILABLE`.
+- **Cover remarks and swap links are unavailable.** A cover row is copied from `roster_entries.source = cover`, but the duty it replaced is not stored, so the sheet reports `COVER_REMARKS_UNAVAILABLE` (Issue #10, `SHEET-008`).
+- **The sheet contract is not widened.** `duty`, `designation` and `leave_type` keep the values in `docs/contracts/duty-arrangement-sheet.schema.json`. A value outside those lists is skipped and reported (`DUTY_CODE_NOT_IN_CONTRACT`, `LEAVE_TYPE_NOT_IN_CONTRACT`, `UNKNOWN_DESIGNATION`). Confirm the value with MWO (`C1`, `C4`, `D1`) before changing the contract.
+- **Approved leave with no roster entry is reported, not placed.** The location is unknown, so the row is not emitted (`LEAVE_ROW_WITHOUT_ROSTER_ENTRY`).
+- **One sheet covers the duty dates the caller selects.** The caller supplies `sheet_date` and, optionally, `dates`. There is no confirmed rule for how far ahead a sheet is made (`F1`), so nothing is enforced and no default range beyond the roster month is assumed.
+- **Rules version is a document label.** `source.rules_version` is the rules register the data model follows, `docs/rules.md` working baseline 1.0. `source.roster_version` is `null` until a roster version model exists (`DATA-005`, `SHEET-011`).
+- **Roster submission is the approval event.** `POST /api/rosters/:month/submissions` validates the month with the same rules as a roster write, then records the submitting admin, the time and the entry count. It does not rewrite the roster, because the entries are already live (`CORE-003`).
+- **The audit history is append-only.** A database trigger rejects `UPDATE` and `DELETE` on `audit_events`. Leave history stays in `leave_decisions` and is read into the same list with `source: "leave_decision"`, so leave events are not duplicated.
+- **Printing is browser print.** `GET /api/sheets/:id/print` returns one self-contained HTML page. The browser prints it or saves it as PDF, so there is no server-side PDF dependency. The page carries no "For Head" signature block, because the signing authority and issue process are unconfirmed (`CORE-008`, `SHEET-013`, `SHEET-015`, `F2`, `F3`).
+- **The sample data does not pass its own duplicate-duty rule.** Loading `seed/sample_duty_arrangements.json` gives staff `avinash-sarvekar` two duties on 2026-10-30 at MWO (`N` and `M`), so `validateRoster` returns `DUPLICATE_DUTY` for month 2026-10 and any roster write for that month is rejected until an admin resolves it. This is source data, not an MWO rule.
 
