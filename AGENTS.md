@@ -12,11 +12,12 @@ These folder boundaries apply to feature work. Shared files may change only when
 
 ## Workflow
 
+- **Never open a pull request. Not a draft one either.** Build the branch, run the checks, report where it is, and stop. The maintainer tests the branch locally first and then asks for a pull request. Only after that explicit request may a pull request be opened.
 - Work on one GitHub issue at a time. Read the issue before making changes.
 - Create a branch named `<track letter>/<topic>`. Never commit to `main`.
 - Stay inside your track's folder for feature work.
 - Shared folders (`docs/contracts`, `seed`, `.github`) change only if the issue says so. Mention shared changes in the pull request description.
-- Keep pull requests focused. Open a draft pull request while work or checks remain.
+- Keep pull requests focused. When the maintainer does ask for a pull request, open a draft while work or checks remain.
 - Commit messages use `<track>: <what changed>`, for example `a: add roster month endpoint`.
 - Every pull request needs one review from another track. Rotation: A reviews B, B reviews C, C reviews A.
 - Contract changes need approval from all three tracks.
