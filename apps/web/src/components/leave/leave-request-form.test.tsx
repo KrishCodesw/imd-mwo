@@ -18,7 +18,7 @@ vi.mock("@/lib/leave/api", () => ({
 import { LeaveRequestForm } from "@/components/leave/leave-request-form";
 
 const TYPES: LeaveType[] = [
-  { code: "Casual Leave", label: "Casual Leave", isSample: true },
+  { code: "Casual Leave", label: "Casual Leave", isSample: true, active: true },
 ];
 
 function leave(overrides: Partial<LeaveRequest>): LeaveRequest {
