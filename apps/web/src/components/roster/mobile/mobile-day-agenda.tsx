@@ -1,6 +1,10 @@
 "use client";
 
 import type { MobileDayEntry, MobileDayGroup } from "@/lib/roster/mobile";
+import {
+  getApprovedLeaveFor,
+  type LeaveOverlay,
+} from "@/lib/roster/leave-overlay";
 import { MobileDutyBadge } from "./mobile-duty-badge";
 import styles from "./mobile-roster.module.css";
 
@@ -9,6 +13,7 @@ type MobileDayAgendaProps = {
   onlyMe: boolean;
   canWrite: boolean;
   editMode: boolean;
+  leaveOverlay?: LeaveOverlay;
   onOpenEntry: (entry: MobileDayEntry) => void;
   onOpenAdd: (location: string) => void;
   onRemoveDraft: (identity: string) => void;
@@ -26,6 +31,7 @@ export function MobileDayAgenda({
   onlyMe,
   canWrite,
   editMode,
+  leaveOverlay,
   onOpenEntry,
   onOpenAdd,
   onRemoveDraft,
@@ -82,6 +88,11 @@ export function MobileDayAgenda({
             {group.entries.map((entry) => {
               const pending = entry.isPendingCreate || entry.isPendingDelete;
               const label = stateLabel(entry);
+              const approvedLeave = getApprovedLeaveFor(
+                leaveOverlay,
+                entry.staffId,
+                entry.date,
+              );
 
               return (
                 <li
@@ -117,6 +128,12 @@ export function MobileDayAgenda({
                               ? "Staged removal"
                               : `Source: ${entry.source}`}
                         </span>
+                        {approvedLeave ? (
+                          <span className={styles.entryLeave}>
+                            <span aria-hidden="true">✓</span> Leave ·{" "}
+                            {approvedLeave.type}
+                          </span>
+                        ) : null}
                       </span>
                     </span>
 
