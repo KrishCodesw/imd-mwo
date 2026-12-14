@@ -11,6 +11,7 @@ import {
   fetchLeaveTypes,
   rejectLeaveRequest,
 } from "@/lib/leave/api";
+import type { LeaveRequest, LeaveType } from "@/lib/leave/types";
 import {
   currentMonthKey,
   getLeaveWeekDays,
@@ -21,14 +22,13 @@ import {
   monthPartsFromKey,
   shiftMonthKey,
 } from "@/lib/leave/calendar";
-import type { LeaveRequest, LeaveType } from "@/lib/leave/types";
 import {
-  getTodayIso,
-  MONTH_LABELS,
-  clampDateToMonth,
   formatLongDate,
+  getTodayIso,
   parseIsoDate,
   shiftDate,
+  clampDateToMonth,
+  MONTH_LABELS,
 } from "@/lib/roster/calendar";
 import { Drawer } from "@/components/ui/drawer";
 import { LeaveCalendar, type LeaveViewMode } from "./leave-calendar";
@@ -111,7 +111,6 @@ export function LeaveWorkspace() {
         setTypesStatus("idle");
       } catch {
         if (controller.signal.aborted) return;
-        // Types only improve labels. The calendar still renders leave codes.
         setTypesStatus("error");
       }
     };
@@ -128,7 +127,6 @@ export function LeaveWorkspace() {
       setStatus("loading");
       setError(null);
 
-      // Never show records from a different period under the current heading.
       if (loadedMonthsRef.current !== monthsKey) setLeaves([]);
 
       try {
@@ -143,8 +141,6 @@ export function LeaveWorkspace() {
         setStatus("idle");
       } catch (err) {
         if (controller.signal.aborted) return;
-        // A failed request has no records. Keep the grid visible with no
-        // events rather than showing stale or invented leave.
         loadedMonthsRef.current = monthsKey;
         setLeaves([]);
         setError(toApiError(err));
@@ -156,8 +152,6 @@ export function LeaveWorkspace() {
     return () => controller.abort();
   }, [monthsKey, refreshToken]);
 
-  // Drafts are unsubmitted requests: they belong to the owner's history, not
-  // the shared calendar. Only submitted and decided requests are displayed.
   const displayableLeaves = useMemo(
     () => leaves.filter((leave) => leave.status !== "draft"),
     [leaves],
@@ -187,8 +181,8 @@ export function LeaveWorkspace() {
     viewMode === "month"
       ? monthLabelFromKey(month)
       : viewMode === "week"
-        ? weekLabel(anchorDate)
-        : formatLongDate(anchorDate);
+      ? weekLabel(anchorDate)
+      : formatLongDate(anchorDate);
 
   const handleSelectDate = useCallback((date: string) => {
     setAnchorDate(date);
@@ -288,7 +282,7 @@ export function LeaveWorkspace() {
         <div className="section-heading">
           <div>
             <p className="section-eyebrow">Calendar</p>
-            <h2 id="leave-calendar-heading">Leave by date</h2>
+            <h2 id="leave-calendar-heading">Leave calendar</h2>
             <p className="section-copy">
               Month, week and day views share the same API data. Type and status
               filters apply to the visible period.
@@ -340,11 +334,7 @@ export function LeaveWorkspace() {
                 </button>
               </div>
 
-              <div
-                className={styles.segmented}
-                role="group"
-                aria-label="Calendar view"
-              >
+              <div className={styles.segmented} role="group" aria-label="Calendar view">
                 {(["month", "week", "day"] as const).map((mode) => (
                   <button
                     key={mode}
@@ -359,29 +349,26 @@ export function LeaveWorkspace() {
                   </button>
                 ))}
               </div>
+
+              {canUsePersonalLeave ? (
+                <Link className={styles.primaryLink} href="/leave/requests">
+                  Request leave
+                </Link>
+              ) : null}
             </div>
 
-            {canUsePersonalLeave ? (
-              <Link className={styles.primaryLink} href="/leave/requests">
-                Request leave
-              </Link>
-            ) : null}
+            <LeaveFilters
+              types={types}
+              typeValue={typeFilter}
+              statusValue={statusFilter}
+              onTypeChange={setTypeFilter}
+              onStatusChange={setStatusFilter}
+              resultCount={filteredLeaves.length}
+            />
           </div>
 
-          <LeaveFilters
-            types={types}
-            typeValue={typeFilter}
-            statusValue={statusFilter}
-            onTypeChange={setTypeFilter}
-            onStatusChange={setStatusFilter}
-            resultCount={filteredLeaves.length}
-          />
-
           {status === "error" ? (
-            <div
-              className={`${styles.calendarNotice} ${styles.calendarNoticeError}`}
-              role="alert"
-            >
+            <div className={`${styles.calendarNotice} ${styles.calendarNoticeError}`} role="alert">
               <div>
                 <h3>Unable to load leave</h3>
                 <p>{error?.message ?? "The leave requests could not be loaded."}</p>
@@ -397,13 +384,9 @@ export function LeaveWorkspace() {
           ) : null}
 
           {typesStatus === "error" ? (
-            <div
-              className={`${styles.calendarNotice} ${styles.calendarNoticeWarning}`}
-              role="status"
-            >
+            <div className={`${styles.calendarNotice} ${styles.calendarNoticeWarning}`} role="status">
               <p>
-                Leave type names could not be loaded. Leave codes are shown
-                instead.
+                Leave type names could not be loaded. Leave codes are shown instead.
               </p>
               <button
                 type="button"
@@ -434,17 +417,17 @@ export function LeaveWorkspace() {
           ) : null}
 
           {status === "idle" &&
-          displayableLeaves.length > 0 &&
-          filteredLeaves.length === 0 ? (
-            <div className={styles.calendarNotice} role="status">
-              <div>
-                <h3>No matching requests</h3>
-                <p>
-                  No leave requests match the selected type and status filters.
-                </p>
+            displayableLeaves.length > 0 &&
+            filteredLeaves.length === 0 ? (
+              <div className={styles.calendarNotice} role="status">
+                <div>
+                  <h3>No matching requests</h3>
+                  <p>
+                    No leave requests match the selected type and status filters.
+                  </p>
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
           <div aria-busy={status === "loading"}>
             <LeaveCalendar

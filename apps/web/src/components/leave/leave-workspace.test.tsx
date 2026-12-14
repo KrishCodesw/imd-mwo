@@ -51,8 +51,8 @@ const MONTH = currentMonthKey();
 const DATE = `${MONTH}-14`;
 
 const TYPES: LeaveType[] = [
-  { code: "Casual Leave", label: "Casual Leave", isSample: true },
-  { code: "Earned Leave", label: "Earned Leave", isSample: true },
+  { code: "Casual Leave", label: "Casual Leave", isSample: true, active: true },
+  { code: "Earned Leave", label: "Earned Leave", isSample: true, active: true },
 ];
 
 function leave(overrides: Partial<LeaveRequest>): LeaveRequest {

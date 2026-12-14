@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v1/leave.schema.json",
+  "title": "LeaveRecord (v1)",
+  "description": "Approved or requested leave. A leave records the duty it vacated so cover suggestions know what to fill; it is null when the leave fell on a rest day. Leave types are unconfirmed: question 8 in docs/rules.md. v1 adds end_date for multi-day leave, rejection_reason for transparency, and designation for staff grouping.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "staff_id", "date", "type", "status", "vacated_duty"],
+    "properties": {
+      "id": {"type": "string", "minLength": 1},
+      "staff_id": {"type": "string", "minLength": 1},
+      "date": {"type": "string", "format": "date", "description": "Start date of the leave (ISO date)"},
+      "end_date": {"type": "string", "format": "date", "description": "End date of the leave (ISO date, optional for single-day leave)"},
+      "type": {
+        "type": "string",
+        "enum": [
+          "Casual Leave",
+          "Earned Leave",
+          "Paternity Leave",
+          "Restricted Holiday",
+          "Compensatory Leave"
+        ]
+      },
+      "status": {"type": "string", "enum": ["pending", "approved", "rejected", "cancelled"]},
+      "vacated_duty": {
+        "type": ["string", "null"],
+        "description": "The duty this leave removed, or null if the leave fell on a rest day."
+      },
+      "approved_by": {"type": "string", "minLength": 1},
+      "rejection_reason": {"type": "string", "description": "Reason for rejection, if status is rejected"},
+      "designation": {"type": "string", "description": "Designation of the staff member at the time of leave"}
+    }
+  }
+}

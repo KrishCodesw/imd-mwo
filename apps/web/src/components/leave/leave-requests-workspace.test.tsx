@@ -51,7 +51,7 @@ import { LeaveRequestsWorkspace } from "@/components/leave/leave-requests-worksp
 const DATE = "2026-12-14";
 
 const TYPES: LeaveType[] = [
-  { code: "Casual Leave", label: "Casual Leave", isSample: true },
+  { code: "Casual Leave", label: "Casual Leave", isSample: true, active: true },
 ];
 
 function leave(overrides: Partial<LeaveRequest>): LeaveRequest {

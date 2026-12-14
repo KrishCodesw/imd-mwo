@@ -26,6 +26,7 @@ export type LeaveType = {
   code: string;
   label: string;
   isSample: boolean;
+  active: boolean;
 };
 
 export type LeaveDecision = {

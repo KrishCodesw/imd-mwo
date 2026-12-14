@@ -86,6 +86,123 @@ export function registerLeaveRoutes(
     return { types };
   });
 
+  // POST /api/leave/types — create a leave type (admin only)
+  app.post("/api/leave/types", {
+    schema: {
+      tags: ["Leave"],
+      summary: "Create a leave type",
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: "object",
+        additionalProperties: false,
+        required: ["code", "label"],
+        properties: {
+          code: { type: "string", minLength: 1 },
+          label: { type: "string", minLength: 1 },
+          isSample: { type: "boolean" },
+          active: { type: "boolean" },
+        },
+      },
+    },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.LEAVE_APPROVE)],
+  }, async (request, reply) => {
+    const body = z.object({
+      code: z.string().trim().min(1),
+      label: z.string().trim().min(1),
+      isSample: z.boolean().optional(),
+      active: z.boolean().optional(),
+    }).safeParse(request.body);
+    if (!body.success) return sendValidationError(reply, body.error.issues);
+
+    const existing = await prisma.leaveType.findUnique({ where: { code: body.data.code } });
+    if (existing) return sendError(reply, 409, "LEAVE_TYPE_EXISTS", "Leave type already exists.");
+
+    const leaveType = await prisma.leaveType.create({
+      data: {
+        code: body.data.code,
+        label: body.data.label,
+        isSample: body.data.isSample ?? false,
+        active: body.data.active ?? true,
+      },
+    });
+    return reply.code(201).send({ leaveType });
+  });
+
+  // PATCH /api/leave/types/:code — update a leave type (admin only)
+  app.patch("/api/leave/types/:code", {
+    schema: {
+      tags: ["Leave"],
+      summary: "Update a leave type",
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: "object",
+        required: ["code"],
+        properties: { code: { type: "string", minLength: 1 } },
+      },
+      body: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          label: { type: "string", minLength: 1 },
+          isSample: { type: "boolean" },
+          active: { type: "boolean" },
+        },
+      },
+    },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.LEAVE_APPROVE)],
+  }, async (request, reply) => {
+    const params = z.object({ code: z.string().min(1) }).safeParse(request.params);
+    if (!params.success) return sendValidationError(reply, params.error.issues);
+
+    const body = z.object({
+      label: z.string().trim().min(1).optional(),
+      isSample: z.boolean().optional(),
+      active: z.boolean().optional(),
+    }).safeParse(request.body);
+    if (!body.success) return sendValidationError(reply, body.error.issues);
+
+    const existing = await prisma.leaveType.findUnique({ where: { code: params.data.code } });
+    if (!existing) return sendError(reply, 404, "LEAVE_TYPE_NOT_FOUND", "Leave type not found.");
+
+    const leaveType = await prisma.leaveType.update({
+      where: { code: params.data.code },
+      data: {
+        label: body.data.label ?? existing.label,
+        isSample: body.data.isSample ?? existing.isSample,
+        active: body.data.active ?? existing.active,
+      },
+    });
+    return { leaveType };
+  });
+
+  // DELETE /api/leave/types/:code — delete a leave type (admin only)
+  app.delete("/api/leave/types/:code", {
+    schema: {
+      tags: ["Leave"],
+      summary: "Delete a leave type",
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: "object",
+        required: ["code"],
+        properties: { code: { type: "string", minLength: 1 } },
+      },
+    },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.LEAVE_APPROVE)],
+  }, async (request, reply) => {
+    const params = z.object({ code: z.string().min(1) }).safeParse(request.params);
+    if (!params.success) return sendValidationError(reply, params.error.issues);
+
+    const existing = await prisma.leaveType.findUnique({ where: { code: params.data.code } });
+    if (!existing) return sendError(reply, 404, "LEAVE_TYPE_NOT_FOUND", "Leave type not found.");
+
+    // Check if any leave requests reference this type
+    const hasRequests = await prisma.leaveRequest.findFirst({ where: { type: params.data.code } });
+    if (hasRequests) return sendError(reply, 409, "LEAVE_TYPE_IN_USE", "Cannot delete a leave type that has existing leave requests.");
+
+    await prisma.leaveType.delete({ where: { code: params.data.code } });
+    return reply.code(204).send();
+  });
+
   // POST /api/leave — create a draft leave request
   app.post("/api/leave", {
     schema: {
@@ -493,6 +610,7 @@ export function registerLeaveRoutes(
     },
     preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.LEAVE_READ)],
   }, async (request, reply) => {
+    const auth = request.auth!;
     const query = monthQuerySchema.safeParse(request.query);
     if (!query.success) return sendValidationError(reply, query.error.issues);
 
@@ -502,11 +620,18 @@ export function registerLeaveRoutes(
     const start = new Date(Date.UTC(year, monthIndex, 1));
     const end = new Date(Date.UTC(year, monthIndex + 1, 1));
 
+    const filters: Prisma.LeaveRequestWhereInput = {
+      status: PrismaLeaveStatus.APPROVED,
+      date: { gte: start, lt: end },
+    };
+
+    // Non-admin staff can only see their own leave blocks
+    if (!isAdmin(auth.user) && auth.user.staffId !== null) {
+      filters.staffId = auth.user.staffId;
+    }
+
     const blocks = await prisma.leaveRequest.findMany({
-      where: {
-        status: PrismaLeaveStatus.APPROVED,
-        date: { gte: start, lt: end },
-      },
+      where: filters,
     });
 
     return { blocks: blocks.map((b) => ({

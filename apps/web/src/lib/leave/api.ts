@@ -3,6 +3,7 @@
 import { apiRequestWithAuth } from "@/lib/api/client";
 import type {
   CreateLeaveRequestBody,
+  LeaveBlock,
   LeaveRequest,
   LeaveType,
 } from "./types";
@@ -65,6 +66,42 @@ export async function createLeaveRequest(
   return response.leave;
 }
 
+export async function createLeaveType(
+  body: { code: string; label: string; isSample?: boolean; active?: boolean },
+): Promise<LeaveType> {
+  const response = await apiRequestWithAuth<{ leaveType: LeaveType }>(
+    "/api/leave/types",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  return response.leaveType;
+}
+
+export async function updateLeaveType(
+  code: string,
+  body: { label?: string; isSample?: boolean; active?: boolean },
+): Promise<LeaveType> {
+  const response = await apiRequestWithAuth<{ leaveType: LeaveType }>(
+    `/api/leave/types/${encodeURIComponent(code)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  return response.leaveType;
+}
+
+export async function deleteLeaveType(code: string): Promise<void> {
+  await apiRequestWithAuth<null>(
+    `/api/leave/types/${encodeURIComponent(code)}`,
+    { method: "DELETE" },
+  );
+}
+
 export async function submitLeaveRequest(id: string): Promise<LeaveRequest> {
   const response = await apiRequestWithAuth<{ leave: LeaveRequest }>(
     `/api/leave/${encodeURIComponent(id)}/submit`,
@@ -99,4 +136,25 @@ export async function cancelLeaveRequest(id: string): Promise<LeaveRequest> {
     { method: "POST" },
   );
   return response.leave;
+}
+
+export async function fetchStaff(
+  options: { active?: boolean } = {},
+): Promise<{ id: string; name: string; designation: string; groupName: string; active: boolean }[]> {
+  const query = options.active !== undefined ? `?active=${options.active}` : "";
+  const body = await apiRequestWithAuth<{ staff: { id: string; name: string; designation: string; groupName: string; active: boolean }[] }>(
+    `/api/staff${query}`,
+  );
+  return body.staff;
+}
+
+export async function fetchLeaveBlocks(
+  month: string,
+  signal?: AbortSignal,
+): Promise<LeaveBlock[]> {
+  const body = await apiRequestWithAuth<{ blocks: LeaveBlock[] }>(
+    `/api/leave/blocks?${monthQuery(month)}`,
+    { signal },
+  );
+  return body.blocks;
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import { RequireAuth } from "@/components/auth/require-auth";
-import { LeaveRequestsWorkspace as LeaveWorkspace } from "@/components/leave/leave-requests-workspace";
+import { LeaveWorkspace } from "@/components/leave/leave-workspace";
 
 export const dynamic = "force-dynamic";
 
