@@ -69,8 +69,9 @@ branch; it is declared in the pull request so Track B reviews it.
 - **Cancelled rows and cover remarks** need the cover and swap ledger (Issue #10).
   Every generated sheet keeps reporting `CANCELLED_ROWS_UNAVAILABLE` and
   `COVER_REMARKS_UNAVAILABLE`.
-- **Attendance** is being built separately (Issue #8). The sheet has no attendance
-  column and does not claim one.
+- **Attendance is not implemented.** `docs/contracts/attendance.schema.json` is a draft
+  contract; there is no attendance model or route. The sheet has no attendance column
+  and does not claim one.
 
 Neither gap blocks Phase 2: the sheet is incomplete in a way it declares, not wrong.
 

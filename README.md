@@ -182,7 +182,8 @@ remark. The roster page has the same **Export to Excel** button for every signed
 user with `roster:read`.
 
 Cancelled rows need the cover and swap ledger (`#10`), so every generated sheet reports
-`CANCELLED_ROWS_UNAVAILABLE`. Attendance is not in the sheet while `#8` is in progress.
+`CANCELLED_ROWS_UNAVAILABLE`. Attendance is not in the sheet: the attendance contract is
+still a draft and there is no attendance model or route.
 See `docs/decisions/0004-phase-2-mwo-decisions.md`.
 
 ## Working rules

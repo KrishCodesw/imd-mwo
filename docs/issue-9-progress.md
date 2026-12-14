@@ -20,8 +20,8 @@ printable output, the Excel export and the administrative screen all exist.
 
 | Item | Value |
 |---|---|
-| Branch commits | 12 |
-| Behind `origin/main` | merged at `b415564` (clean) |
+| Branch commits | 11 ahead of `origin/main` |
+| Behind `origin/main` | merged at `b39c21e` (clean, includes the #8 leave work) |
 | PR state | Open · `MERGEABLE` · `BLOCKED` · `REVIEW_REQUIRED` |
 | Human review | None yet (CodeRabbit only) |
 
@@ -72,7 +72,7 @@ printable output, the Excel export and the administrative screen all exist.
 
 ## Not started
 
-- **Attendance in the sheet** — being built in `#8`; the sheet has no attendance column and does not claim one
+- **Attendance in the sheet** — there is no attendance model or route; `docs/contracts/attendance.schema.json` is still a draft contract. The sheet has no attendance column and does not claim one
 - **Signed sheet and formal issue** — no signature block, no issue process (`SHEET-013`, `SHEET-015`, `F2`, `F3`)
 
 ---
@@ -87,7 +87,7 @@ either warned about or belong to another issue.
 | Item | Issue | Effect |
 |---|---|---|
 | Cover and swap ledger | **#10** (open) | 1 cancelled row and cover remarks missing; both reported by warning |
-| Attendance | **#8** (in progress) | Sheet ships without attendance; added when #8 lands |
+| Attendance | No issue open; contract only | Sheet ships without attendance and does not claim it |
 | Excel import of real sheets | **#16** (open) | AC 4 verified against fixture data only |
 | MWO answers for signed issue | `docs/admin-questions.md` | No signature block; deliberately omitted |
 
