@@ -517,7 +517,7 @@ Do not assume that a person can move between locations on the same date. Require
 | SHEET-011 | `PROPOSED` | Store the roster version and rules version used to create each sheet. | Traceability proposal. | `PARTIAL` |
 | SHEET-012 | `PROPOSED` | Compare generated output with the supplied sample sheets. Log every unexplained difference. | Team plan, pilot phase. | `PARTIAL` |
 | SHEET-013 | `UNRESOLVED` | MWO has not confirmed the final layout, signing authority or issue process. | Admin questions F2 and G3. | `NOT IMPLEMENTED` |
-| SHEET-014 | `OBSERVED` | The team plan calls for printable output and PDF export. | Team plan, Phase 2. | `PARTIAL` |
+| SHEET-014 | `OBSERVED` | The team plan calls for printable output and PDF export. | Team plan, Phase 2. | `IMPLEMENTED` — printable HTML plus roster Excel export (decision 0004); no server-side PDF |
 | SHEET-015 | `UNRESOLVED` | MWO has not confirmed the formal issue and distribution process for the sheet. | Admin questions F2 and F3. | `NOT IMPLEMENTED` |
 | SHEET-016 | `OBSERVED` | The source material distinguishes the sheet issue date from the duty date. One duty date can therefore appear in more than one issued sheet. | Sample duty-arrangement data and the provisional rules baseline. | `PARTIAL` |
 | SHEET-017 | `PROPOSED` | Prepare English output first. Add Hindi only after the required wording and translation have been reviewed. | Output language proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
@@ -734,7 +734,7 @@ This section separates the current repository from the planned product.
 | Cover workflow | No end-to-end proposal and approval feature. | `NOT IMPLEMENTED` |
 | Swap ledger | No ledger model or workflow. | `NOT IMPLEMENTED` |
 | Audit | Append-only audit events for roster entries, roster submission and sheet generation, combined with leave decisions. | `PARTIAL` |
-| Sheet export | Generated sheet document, stored sheet and printable HTML. Excel layout and formal issue are not built. | `PARTIAL` |
+| Sheet export | Generated sheet document, stored sheet, printable HTML and Excel export of the roster grid, one worksheet per location. Formal issue and signing are not built. | `PARTIAL` |
 | Notifications | No approved channel or send workflow. | `NOT IMPLEMENTED` |
 | AI | Proposed in the team plan only. | `NOT IMPLEMENTED` |
 | Public roster page | The team plan mentions a public display. Current roster routes require a signed-in user. | `UNRESOLVED` |
@@ -797,7 +797,7 @@ Keep each question open until the named authority supplies an answer. The defaul
 
 | ID | Question | Blocks | Safe action until resolved |
 |---|---|---|---|
-| A1 | What is a batch? How many batches exist? | Cycle generation | Do not generate by batch. |
+| A1 | What is a batch? How many batches exist? | Cycle generation | Do not generate by batch. Phase 2 does not model a batch (decision 0004). |
 | A2 | Is the cycle exactly `E, M, E, M/N, -, N, -, OFF`? Is it eight days? | Cycle generation | Preserve the source sequence only. |
 | A3 | What does `M/N` mean? | Cycle generation | Do not expand the token. |
 | A4 | What is the difference between `-` and `OFF`? | Availability and rest | Keep the values distinct. |

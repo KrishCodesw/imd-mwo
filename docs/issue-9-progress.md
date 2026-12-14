@@ -9,15 +9,20 @@
 
 ## Summary
 
-Backend, contracts and solver are essentially done. The issue cannot close because two acceptance criteria depend on work that does not exist yet, and the UI was never built.
+The three questions that held this issue back are answered (decision 0004):
+
+- batch grouping is dropped, not deferred to a model;
+- Excel output mirrors the roster grid, one worksheet per location;
+- `docs/rules.md` is the Phase 2 baseline, with its `UNRESOLVED` rows left unresolved.
+
+With those settled, the issue is feature-complete for its narrowed scope: the API, the
+printable output, the Excel export and the administrative screen all exist.
 
 | Item | Value |
 |---|---|
-| Branch commits | 5 |
-| Behind `origin/main` | 10 commits (merge is clean) |
+| Branch commits | 12 |
+| Behind `origin/main` | merged at `b415564` (clean) |
 | PR state | Open · `MERGEABLE` · `BLOCKED` · `REVIEW_REQUIRED` |
-| PR size | 27 files, +2728 / −32 |
-| CI | 4/4 green |
 | Human review | None yet (CodeRabbit only) |
 
 ---
@@ -31,21 +36,25 @@ Backend, contracts and solver are essentially done. The issue cannot close becau
 | **Golden compare** | `solver/src/sheet-compare.ts` — hard vs soft differences | 0 hard diffs, 19 remark diffs on the seed fixture |
 | **Contracts** | `sheet-document.schema.json`, `audit-event.schema.json` + examples | CI "JSON validation" + contracts tests |
 | **Audit storage** | `audit_events` + `generated_sheets`, append-only trigger | DELETE/UPDATE rejected, proven by integration test |
-| **Endpoints** | submit month · generate · read sheet · print · audit history | 11 unit + 8 integration tests |
+| **Endpoints** | submit month · generate · read sheet · print · audit history | unit + integration tests |
+| **Excel export** | `GET /api/rosters/:month/export.xlsx` — one worksheet per location, staff × day grid, duty codes verbatim, blank for no entry | `excel.test.ts` + integration round-trip |
 | **Roster auditing** | create / update / delete write their audit row in the same transaction | `roster.test.ts` |
 | **Permissions** | `sheet:read`, `sheet:generate`, `audit:read` | admin ✓ / employee `403` |
-| **Docs** | `docs/rules.md` statuses, `docs/assumptions.md`, `README.md` | committed |
-| **Manual run** | full curl path against a real database | 2 rows, 1 warning, 6 audit events, `403`/`404`/`401` correct |
+| **Admin screen** | `/sheets` — month picker, submit month, generate, rows + warnings, print, Excel export, audit history | `duty-sheet-workspace.test.tsx` |
+| **Roster export button** | Desktop toolbar and mobile controls, available to read-only users | `roster-workspace.test.tsx` |
+| **Docs** | `docs/rules.md` statuses, `docs/assumptions.md`, `docs/decisions/0004-…`, `README.md` | committed |
+| **Manual run** | full curl path against a real database | rows, warnings, audit events, `403`/`404`/`401` correct |
 
 ### Test totals
 
 | Check | Result |
 |---|---|
 | `npm run test:solver` | 84 passed, 6 skipped |
-| `npm run test:api` | 82 passed |
-| `npm run test:api:integration` | 28 passed across 4 files |
-| `npm run lint` (solver, api) | pass |
-| `npm run typecheck` (solver, api) | pass |
+| `npm run test:api` | 90 passed |
+| `npm run test:api:integration` | 30 passed across 4 files |
+| `npm run test:web` | 134 passed across 18 files |
+| `npm run lint` (web, solver, api) | pass |
+| `npm run typecheck` (web, solver, api) | pass |
 
 ---
 
@@ -57,40 +66,38 @@ Backend, contracts and solver are essentially done. The issue cannot close becau
 | **AC 5 — no silent rule change** | Design guarantees it (skip + warn, never guess), but the 19 remark differences live only in test output — `SHEET-012` says "log every unexplained difference" |
 | **Cover rows** | Only `roster_entries.source = cover`. No replaced duty, no "In place of …" |
 | **Cancelled rows** | Not possible at all — `CANCELLED_ROWS_UNAVAILABLE` on every generated sheet |
-| **AC 4 — export tested** | One fixture (`seed/sample_duty_arrangements.json`, 20 rows), not representative real sheets |
+| **AC 4 — export tested** | Excel export is exercised against the seed fixture, not against representative real MWO sheets |
 
 ---
 
 ## Not started
 
-- **Frontend — 0 lines.** No `/sheets` page, no Generate button, no Print button, no audit view. `apps/web` belongs to Track B
-- **Excel export** — no `.xlsx`, no agreed layout
-- **Attendance in the sheet** — no attendance model or route exists (`#8`); main's own assumptions now state this
-- **Batch grouping** — none
+- **Attendance in the sheet** — being built in `#8`; the sheet has no attendance column and does not claim one
+- **Signed sheet and formal issue** — no signature block, no issue process (`SHEET-013`, `SHEET-015`, `F2`, `F3`)
 
 ---
 
 ## Blockers
 
-### External — not fixed by code in this PR
+There is **no external blocker** for this issue's narrowed scope. The remaining gaps are
+either warned about or belong to another issue.
 
-| Item | Issue | Blocks |
+### Tracked gaps — not blockers
+
+| Item | Issue | Effect |
 |---|---|---|
-| MWO duty rules and data assumptions | **#1** (open) | AC 1 (agreed structure), depth of AC 5 |
-| Cover and swap ledger | **#10** (open) | Cancelled rows, cover remarks |
-| Attendance | **#8** (open) | Scope line "roster, leave, attendance, cover" |
-| Excel import/export | **#16** (open) | AC 4, "format agreed with MWO" |
-| Excel layout mapping | Not in `docs/` anywhere | AC 1 and AC 4 |
-| MWO answers F1/F2/F3, C1/C2/C4, A1/A6, D1 | `docs/admin-questions.md` | Structure, signature block, duty codes, batches |
+| Cover and swap ledger | **#10** (open) | 1 cancelled row and cover remarks missing; both reported by warning |
+| Attendance | **#8** (in progress) | Sheet ships without attendance; added when #8 lands |
+| Excel import of real sheets | **#16** (open) | AC 4 verified against fixture data only |
+| MWO answers for signed issue | `docs/admin-questions.md` | No signature block; deliberately omitted |
 
 ### PR-level — all fixable in this branch
 
 | Blocker | Detail |
 |---|---|
-| **Review** | `REVIEW_REQUIRED`. Only CodeRabbit reviewed. Contracts changed → needs A, B and C |
+| **Review** | `REVIEW_REQUIRED`. Only CodeRabbit reviewed. Contracts changed → needs A, B and C. The PR now also touches `apps/web`, so it needs Track B |
 | **10 CodeRabbit findings** | 1 **Major** (seed reverts roster edits without audit), 9 **Minor** (target filters, location/leave handling, compare keys, synthetic names) |
-| **10 commits behind main** | Clean merge, but CI must re-run after updating |
-| **`Closes #9` is too strong** | Would auto-close an issue with AC 1 and AC 4 unmet |
+| **`Closes #9` is too strong** | AC 1 stays partially met: the sheet layout is the derived contract, and only the Excel layout was agreed |
 | **`prisma:migrate:resolve` hack** | Still in `services/api/package.json` |
 
 ---
@@ -99,10 +106,10 @@ Backend, contracts and solver are essentially done. The issue cannot close becau
 
 | AC | Status | Why |
 |---|---|---|
-| Generated output matches the **agreed** MWO sheet structure | ❌ Blocked | Structure not agreed; output matches the derived contract only |
+| Generated output matches the **agreed** MWO sheet structure | ⚠️ Partial | Excel layout agreed (roster grid, per location). The printed sheet layout and signing block are still unconfirmed |
 | Data in the output matches approved system records | ✅ Met | Precedence tested, golden compare, manual run matched |
 | Amendments have an audit trail | ⚠️ Partial | Seed rewrite gap, leave actors id-only |
-| Export tested against representative source sheets | ❌ Partial | One seed fixture, no real Excel sheets |
+| Export tested against representative source sheets | ⚠️ Partial | Excel export round-trips against the seed fixture; real sheets blocked by #16 |
 | No existing Excel business rule silently changed | ✅ By design | Unknown values skipped + warned; unverifiable until #16 |
 
 ---
@@ -111,10 +118,8 @@ Backend, contracts and solver are essentially done. The issue cannot close becau
 
 1. Fix the CodeRabbit **Major** — add a permissions-only seed (`db:seed:auth`) so re-seeding never reverts admin roster edits without an audit event
 2. Triage the 9 **Minors** — `audit.ts` target filters, `sheets.ts` location/consistency, `sheet-compare.ts` keys and `ignore`
-3. Merge `origin/main` (clean) and re-run CI
-4. Change `Closes #9` to `Refs #9`
-5. Open two follow-ups:
-   - Excel export and agreed MWO format (blocked by #1 and #16)
-   - Track B admin sheet UI — Generate, Print/Save-as-PDF, audit history
+3. Drop `prisma:migrate:resolve` from `services/api/package.json`
+4. Re-run CI on the merged branch
+5. Change `Closes #9` to `Refs #9` and declare the cross-track scope (A + B + C) in the PR body
 6. Request reviews from Bhummi (B) and Krish (A); contracts need all three
-7. Team decision: close #9 as partially delivered with follow-ups linked, or keep it open until #1 and #10 land
+7. When #10 lands, store the replaced duty so `COVER_REMARKS_UNAVAILABLE` and `CANCELLED_ROWS_UNAVAILABLE` can be removed
