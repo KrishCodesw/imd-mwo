@@ -80,6 +80,9 @@ type MobileRosterProps = {
   onDiscardAll: () => void;
   onUndo: () => void;
   onDismissConflicts: () => void;
+  /** Downloads the month as an Excel workbook that mirrors the grid. */
+  onExport: () => void | Promise<void>;
+  exportStatus: "idle" | "exporting";
 };
 
 const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
@@ -131,6 +134,8 @@ export function MobileRoster({
   onDiscardAll,
   onUndo,
   onDismissConflicts,
+  onExport,
+  exportStatus,
 }: MobileRosterProps) {
   const [mode, setMode] = useState<ViewMode>("day");
   const [onlyMe, setOnlyMe] = useState(false);
@@ -475,6 +480,17 @@ export function MobileRoster({
           ) : (
             <span className={styles.readOnly}>Read-only</span>
           )}
+
+          <button
+            type="button"
+            className={styles.filterButton}
+            onClick={() => {
+              void onExport();
+            }}
+            disabled={exportStatus === "exporting" || !view || view.days.length === 0}
+          >
+            {exportStatus === "exporting" ? "Exporting…" : "Export"}
+          </button>
         </div>
       </div>
 

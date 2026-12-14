@@ -100,6 +100,29 @@ describe("MainNav role-based links", () => {
     expect(screen.queryByRole("link", { name: "My leave" })).toBeNull();
   });
 
+  it("shows the duty sheet link to an administrator only", () => {
+    renderNav(user({ role: "ADMIN" }), true);
+
+    expect(screen.getByRole("link", { name: "Duty sheets" })).toBeTruthy();
+  });
+
+  it("hides the duty sheet link from an employee", () => {
+    renderNav(user({ role: "EMPLOYEE" }), true);
+
+    expect(screen.queryByRole("link", { name: "Duty sheets" })).toBeNull();
+  });
+
+  it("hides the duty sheet link while the session is unknown", () => {
+    authState.value = {
+      ...auth(user(), true),
+      user: null,
+      status: "loading",
+    };
+    render(<MainNav />);
+
+    expect(screen.queryByRole("link", { name: "Duty sheets" })).toBeNull();
+  });
+
   it("shows My leave to a linked administrator with leave permission", () => {
     renderNav(user({ role: "ADMIN" }), true);
 
