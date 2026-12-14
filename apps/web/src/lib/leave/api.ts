@@ -3,6 +3,7 @@
 import { apiRequestWithAuth } from "@/lib/api/client";
 import type {
   CreateLeaveRequestBody,
+  LeaveBlock,
   LeaveRequest,
   LeaveType,
 } from "./types";
@@ -99,4 +100,15 @@ export async function cancelLeaveRequest(id: string): Promise<LeaveRequest> {
     { method: "POST" },
   );
   return response.leave;
+}
+
+export async function fetchLeaveBlocks(
+  month: string,
+  signal?: AbortSignal,
+): Promise<LeaveBlock[]> {
+  const body = await apiRequestWithAuth<{ blocks: LeaveBlock[] }>(
+    `/api/leave/blocks?${monthQuery(month)}`,
+    { signal },
+  );
+  return body.blocks;
 }
