@@ -20,11 +20,13 @@ Next.js frontend for the MWO Duty Roster System.
 | `/` | Redirects to the login screen |
 | `/login` | Email and password sign-in |
 | `/roster` | Monthly duty roster grid and date-wise duty display (read + admin writes) |
+| `/leave` | Leave calendar (month / week / day views) with approved and pending leave |
+| `/leave/requests` | Submit and review this account's leave requests |
 | `/account` | Signed-in account details and active session management |
 
-`/roster` and `/account` require a session. Unauthenticated visitors are sent to
-`/login`, and a returning browser is signed in automatically from its refresh
-cookie.
+`/roster`, `/leave`, `/leave/requests` and `/account` require a session.
+Unauthenticated visitors are sent to `/login`, and a returning browser is signed
+in automatically from its refresh cookie.
 
 ## Authentication and sessions
 
@@ -42,15 +44,18 @@ The frontend uses the API auth contract in `docs/contracts/auth.schema.json`.
 - **Session management:** `/account` lists active sessions from
   `GET /api/auth/sessions`, can revoke another session and can call
   `POST /api/auth/logout-all`.
-- **Roles:** admins get the staged edit flow; employees get read-only access to
-  the roster.
+- **Roles:** admins get the staged roster edit flow, every leave record in the
+  calendar, and approve/reject. Employees get read-only roster access, their own
+  leave history, and can create and cancel their own requests. The UI checks
+  `roster:write`, `leave:write` and `leave:approve`; the API remains the
+  authority.
 
 ## Data source
 
 The roster screens fetch live data from the Fastify API at
 `NEXT_PUBLIC_API_BASE_URL` (for example `http://localhost:4000`). Every roster
-request is authenticated. The illustrative mock data in `src/data/` is not used
-in the active roster path.
+and leave request is authenticated. The illustrative mock data in `src/data/` is
+not used in any active screen.
 
 The API must allow the frontend origin through `CORS_ORIGIN`. Cookies are sent
 with credentials, so the frontend and API must be same-site (for example both on
@@ -71,6 +76,56 @@ users with the `roster:write` permission:
 
 The UI offers the project-approved source codes `M`, `E`, `N`, `M/N`, `-`, `OFF`, `MJ`, `EJ` and `D1`. It preserves these codes as written. It does not infer new shift meanings or timings from them.
 
+## Leave calendar and requests
+
+The leave screens use the existing Fastify leave API. They never use mock data.
+
+- **Access by role:** employees see Duty roster, Leave calendar and My leave.
+  Administrators see Duty roster and Leave calendar; My leave appears only when
+  the admin is linked to a staff record and holds `leave:write`. The
+  `/leave/requests` route enforces the same rule, and approvals happen from the
+  leave calendar detail.
+- **Calendar (`/leave`):** month, week and day views. Type and status filters are
+  applied in the browser. Today navigation, weekend shading and a status legend
+  are included. The toolbar, grid and legend stay visible when the API fails; the
+  error is shown inline with a retry action instead of replacing the calendar.
+  Selecting an event opens a detail drawer.
+- **Detail:** shows the staff name, leave type, status, date, calendar-day count,
+  reason, applied date, decision timeline and vacated duty. It does not calculate
+  leave balances or entitlements.
+- **My leave (`/leave/requests`):** creates a draft request and submits it. The
+  history lists the account's own requests and shows draft, pending, approved,
+  rejected and cancelled statuses. Pending and approved requests can be
+  cancelled. A create that succeeds but fails to submit remains a draft with a
+  retry action.
+- **Approval:** users with `leave:approve` can approve or reject a pending
+  request from the detail drawer. Errors are surfaced for `INVALID_TRANSITION`
+  and `AMBIGUOUS_VACATED_DUTY`. Approval records the vacated duty; it does not
+  change the roster.
+- **Roster overlay:** approved leave from `GET /api/leave/blocks?month=YYYY-MM`
+  is shown beside the duty code in the monthly grid, date-wise board and mobile
+  day agenda. Duty codes are never replaced or hidden, and leave reasons are
+  never shown on the roster. Pending leave is excluded.
+- **Drafts:** unsubmitted draft requests appear only in **My leave**. They are
+  excluded from the shared leave calendar.
+
+### Leave limitations (Track A dependencies)
+
+The current API and `docs/contracts/leave.schema.json` support one date per leave
+request. The following are intentionally not implemented yet:
+
+- **Multi-day leave:** the end-date control is fixed to the start date, and the
+  API/contract need an `end_date` change approved by all three tracks.
+- **Staff filter:** there is no `GET /api/staff` list endpoint. The calendar
+  filters by type and status only.
+- **Rejection reason:** `POST /api/leave/:id/reject` accepts no reason body, so
+  the UI does not collect one.
+- **Attendance:** there is no attendance model, route or permission in the API,
+  so no attendance controls or badges are rendered. The draft
+  `docs/contracts/attendance.schema.json` is not an implemented API.
+- **Designation:** the leave response includes the staff name but no
+  designation, so the detail view omits it.
+
 ## Local development
 
 Run these commands from the repository root:
@@ -80,8 +135,8 @@ npm install
 npm run dev:web
 ```
 
-Open `http://localhost:3000`. The login screen is at `/login` and the roster
-preview is at `/roster`.
+Open `http://localhost:3000`. The login screen is at `/login`, the roster is at
+`/roster`, and the leave screens are at `/leave` and `/leave/requests`.
 
 The API must be running (`npm run dev:api` from the repo root) for roster data
 to load. Ensure `NEXT_PUBLIC_API_BASE_URL` is set in root `.env`.
@@ -106,5 +161,8 @@ Seed accounts come from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` and
 - Date-wise duty display grouped by location (MWO / Juhu).
 - Staged write operations (create, update, delete) for admins, with draft
   review and undo.
+- Leave calendar (month / week / day), leave request form and own leave history.
+- Admin approve/reject from the leave detail view.
+- Approved leave markers on the roster without changing duty codes.
 - No public registration, password reset or MFA.
-- No dashboard, analytics, attendance, leave management or scheduling logic.
+- No dashboard, analytics, attendance recording or scheduling logic.

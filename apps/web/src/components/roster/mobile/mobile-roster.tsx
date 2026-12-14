@@ -5,6 +5,7 @@ import type { MonthlyRosterView } from "@/lib/roster/adapter";
 import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterApiError } from "@/lib/api/client";
 import type { RosterLocation } from "@/lib/api/types";
+import type { LeaveOverlay } from "@/lib/roster/leave-overlay";
 import {
   formatLongDate,
   getTodayIso,
@@ -52,6 +53,7 @@ type MobileRosterProps = {
   canWriteRoster: boolean;
   currentStaffId: string | null;
   currentStaffName: string | null;
+  leaveOverlay?: LeaveOverlay;
   editMode: boolean;
   draftActions: DraftAction[];
   draftCount: number;
@@ -111,6 +113,7 @@ export function MobileRoster({
   canWriteRoster,
   currentStaffId,
   currentStaffName,
+  leaveOverlay,
   editMode,
   draftActions,
   draftCount,
@@ -581,6 +584,7 @@ export function MobileRoster({
             onlyMe={onlyMe}
             canWrite={canWriteRoster}
             editMode={editMode}
+            leaveOverlay={leaveOverlay}
             onOpenEntry={handleOpenEntry}
             onOpenAdd={handleOpenAdd}
             onRemoveDraft={onRemoveDraft}

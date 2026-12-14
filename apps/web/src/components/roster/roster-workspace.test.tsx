@@ -14,6 +14,7 @@ const rosterApi = vi.hoisted(() => ({
   createRosterEntry: vi.fn(),
   updateRosterEntry: vi.fn(),
   deleteRosterEntry: vi.fn(),
+  fetchLeaveBlocks: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/provider", () => ({
@@ -25,6 +26,7 @@ vi.mock("@/lib/api/client", () => ({
   createRosterEntry: rosterApi.createRosterEntry,
   updateRosterEntry: rosterApi.updateRosterEntry,
   deleteRosterEntry: rosterApi.deleteRosterEntry,
+  fetchLeaveBlocks: rosterApi.fetchLeaveBlocks,
   createAbortController: () => new AbortController(),
   RosterApiError: class RosterApiError extends Error {
     code: string;
@@ -91,6 +93,8 @@ function authValue(canWriteRoster: boolean): AuthContextValue {
     },
     status: "authenticated",
     canWriteRoster,
+    canWriteLeave: false,
+    canApproveLeave: canWriteRoster,
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),
@@ -133,6 +137,7 @@ describe("RosterWorkspace read-only access", () => {
   beforeEach(() => {
     localStorage.clear();
     rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -186,6 +191,7 @@ describe("RosterWorkspace admin access", () => {
   beforeEach(() => {
     localStorage.clear();
     rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -213,5 +219,33 @@ describe("RosterWorkspace admin access", () => {
       screen.getByRole("button", { name: /remove staged addition/i }),
     ).toBeTruthy();
     expect(rosterApi.createRosterEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe("RosterWorkspace approved leave overlay", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([
+      {
+        staff_id: "aarti-thakur",
+        date: DATE,
+        type: "Casual Leave",
+        vacated_duty: "M",
+      },
+    ]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("shows approved leave beside the duty code without replacing it", async () => {
+    await renderWorkspace(false);
+
+    const cell = rosterCell();
+    expect(await within(cell).findByTitle("Approved leave: Casual Leave")).toBeTruthy();
+    expect(within(cell).getByText("M")).toBeTruthy();
   });
 });
