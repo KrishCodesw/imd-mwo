@@ -4,6 +4,12 @@ import { z } from "zod";
 import type { AuthGuards } from "./auth/guards.js";
 import { PERMISSIONS } from "./auth/rbac.js";
 import { recordAuditEvent } from "./audit.js";
+import {
+  buildRosterWorkbook,
+  ROSTER_EXPORT_MIME,
+  rosterExportFilename,
+  type RosterExportEntry,
+} from "./excel.js";
 import { sendError } from "./http/errors.js";
 import {
   type RosterEntry,
@@ -106,6 +112,19 @@ function toRosterView(month: string, rows: RosterRow[]) {
         entries: day.entries.sort((left, right) => left.staff_id.localeCompare(right.staff_id)),
       })),
   };
+}
+
+/** Flattens roster rows into the cells the Excel export needs. */
+function toRosterExportEntries(rows: RosterRow[]): RosterExportEntry[] {
+  return rows.map((row) => ({
+    staff_id: row.staffId,
+    name: row.staff.name,
+    designation: row.staff.designation,
+    group: row.staff.groupName,
+    date: dateKey(row.date),
+    location: row.location,
+    duty: row.duty,
+  }));
 }
 
 /** Values recorded in the audit trail for a roster entry. */
@@ -212,6 +231,41 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
       orderBy: [{ date: "asc" }, { location: "asc" }, { staffId: "asc" }],
     });
     return toRosterView(params.data.month, rows);
+  });
+
+  // GET /api/rosters/:month/export.xlsx — the roster as a workbook, one
+  // worksheet per duty location (SHEET-014). It reuses the same query and
+  // ordering as the roster view, so the file cannot drift from the screen.
+  app.get("/api/rosters/:month/export.xlsx", {
+    schema: {
+      tags: ["Roster"],
+      summary: "Export the roster for a month as an Excel workbook",
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: "object",
+        required: ["month"],
+        properties: { month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" } },
+      },
+    },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.ROSTER_READ)],
+  }, async (request, reply) => {
+    const params = monthParamsSchema.safeParse(request.params);
+    if (!params.success) return sendValidationError(reply, params.error.issues);
+
+    const month = params.data.month;
+    const bounds = monthBounds(month);
+    const rows = await prisma.rosterEntry.findMany({
+      where: { date: { gte: bounds.start, lt: bounds.end } },
+      include: { staff: true },
+      orderBy: [{ date: "asc" }, { location: "asc" }, { staffId: "asc" }],
+    });
+
+    const workbook = await buildRosterWorkbook(toRosterExportEntries(rows), { month });
+
+    return reply
+      .header("content-type", ROSTER_EXPORT_MIME)
+      .header("content-disposition", 'attachment; filename="' + rosterExportFilename(month) + '"')
+      .send(workbook);
   });
 
   app.get("/api/staff/:staffId/roster", {

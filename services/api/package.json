@@ -27,6 +27,7 @@
     "@fastify/swagger-ui": "^5.2.3",
     "@imd-mwo/solver": "0.1.0",
     "@prisma/client": "6.19.0",
+    "exceljs": "^4.4.0",
     "fastify": "^5.6.2",
     "jose": "^6.3.1",
     "zod": "^4.1.13"
