@@ -33,7 +33,4 @@
       "designation": {"type": "string", "description": "Designation of the staff member at the time of leave"}
     }
   }
-}</think>Now let me run typecheck on the API to make sure nothing broke, and then move to the admin control UI:
-
-<tool_call>
-<function=shell>
+}
