@@ -37,6 +37,8 @@ export type AuthContextValue = {
   user: AuthUser | null;
   status: AuthStatus;
   canWriteRoster: boolean;
+  canWriteLeave: boolean;
+  canApproveLeave: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
@@ -103,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: snapshot.user,
       status,
       canWriteRoster: hasPermission(snapshot.user, PERMISSIONS.ROSTER_WRITE),
+      canWriteLeave: hasPermission(snapshot.user, PERMISSIONS.LEAVE_WRITE),
+      canApproveLeave: hasPermission(snapshot.user, PERMISSIONS.LEAVE_APPROVE),
       login,
       logout,
       logoutEverywhere,

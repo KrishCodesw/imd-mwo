@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { Brand } from "@/components/brand";
+import { MainNav } from "@/components/nav/main-nav";
 
 type AppShellProps = {
   children: ReactNode;
@@ -13,6 +14,7 @@ export function AppShell({ children }: AppShellProps) {
       <header className="app-header">
         <div className="app-header-inner">
           <Brand href="/roster" />
+          <MainNav />
           <AccountMenu />
         </div>
       </header>
