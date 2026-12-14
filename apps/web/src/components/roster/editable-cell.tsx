@@ -6,6 +6,7 @@ import { DUTY_OPTIONS, isDutyCode } from "@/lib/roster/duty-options";
 import type { RosterEntryView } from "@/lib/roster/adapter";
 import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterLocation } from "@/lib/api/types";
+import type { LeaveBlock } from "@/lib/leave/types";
 
 type EditableCellProps = {
   staffId: string;
@@ -14,6 +15,7 @@ type EditableCellProps = {
   entries: RosterEntryView[];
   draftActions: DraftAction[];
   editMode: boolean;
+  approvedLeave?: LeaveBlock | null;
   onStageCreate: (
     staffId: string,
     date: string,
@@ -36,6 +38,7 @@ export function EditableCell({
   entries,
   draftActions,
   editMode,
+  approvedLeave,
   onStageCreate,
   onStageUpdate,
   onStageDelete,
@@ -192,6 +195,15 @@ export function EditableCell({
             </button>
           </div>
         ))}
+
+        {approvedLeave ? (
+          <span
+            className="duty-cell-leave"
+            title={`Approved leave: ${approvedLeave.type}`}
+          >
+            <span aria-hidden="true">✓</span> Leave · {approvedLeave.type}
+          </span>
+        ) : null}
 
         {editMode ? (
           <div className="duty-cell-add">

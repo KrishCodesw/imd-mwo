@@ -13,6 +13,7 @@ import type {
   MonthlyRoster,
   UpdateRosterEntryRequest,
 } from "./types";
+import type { LeaveBlock } from "@/lib/leave/types";
 
 export { RosterApiError };
 
@@ -107,6 +108,21 @@ export function deleteRosterEntry(
 
 export function fetchHealth(signal?: AbortSignal): Promise<{ status: string }> {
   return apiRequest<{ status: string }>("/health", { token: null, signal });
+}
+
+/**
+ * Approved leave blocks for a month. The API records one date per block, so a
+ * multi-day leave request will appear as several blocks once the backend
+ * supports date ranges.
+ */
+export function fetchLeaveBlocks(
+  month: string,
+  signal?: AbortSignal,
+): Promise<LeaveBlock[]> {
+  return apiRequestWithAuth<{ blocks: LeaveBlock[] }>(
+    `/api/leave/blocks?month=${encodeURIComponent(month)}`,
+    { signal },
+  ).then((body) => body.blocks);
 }
 
 /** Creates an AbortController whose signal can be passed to API calls. */
