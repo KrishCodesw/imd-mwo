@@ -258,6 +258,45 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     return toRosterView(query.data.month, rows);
   });
 
+  app.get("/api/staff", {
+    schema: {
+      tags: ["Staff"],
+      summary: "List staff members",
+      security: [{ bearerAuth: [] }],
+      querystring: {
+        type: "object",
+        properties: {
+          active: { type: "boolean" },
+        },
+      },
+    },
+    preHandler: [guards.authenticate, guards.requirePermission(PERMISSIONS.STAFF_READ)],
+  }, async (request, reply) => {
+    const query = z.object({
+      active: z.coerce.boolean().optional(),
+    }).safeParse(request.query);
+    if (!query.success) return sendValidationError(reply, query.error.issues);
+
+    const filters: Prisma.StaffWhereInput = {};
+    if (query.data.active !== undefined) {
+      filters.active = query.data.active;
+    }
+
+    const staff = await prisma.staff.findMany({
+      where: filters,
+      select: {
+        id: true,
+        name: true,
+        designation: true,
+        groupName: true,
+        active: true,
+      },
+      orderBy: [{ name: "asc" }],
+    });
+
+    return { staff };
+  });
+
   app.post("/api/rosters/:month/entries", {
     schema: {
       tags: ["Roster"],

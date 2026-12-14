@@ -452,6 +452,74 @@ a {
   gap: 14px;
 }
 
+.app-nav {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.app-nav-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav-link:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.app-nav-link--active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.app-nav-link--active:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+@media (max-width: 760px) {
+  .app-header-inner {
+    flex-wrap: wrap;
+    padding: 10px 0;
+    row-gap: 8px;
+  }
+
+  .app-nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .app-nav-list {
+    gap: 4px;
+  }
+
+  .app-nav-link {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+}
+
 .header-link {
   color: var(--accent);
   font-size: 11px;
@@ -1029,6 +1097,21 @@ a {
   margin-top: 2px;
   color: var(--muted);
   font-size: 11px;
+}
+
+.duty-official-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 7px;
+  border: 1px solid #2f8a6b;
+  border-radius: 999px;
+  background: #e2f4ec;
+  color: #145741;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .duty-empty {
@@ -2076,6 +2159,24 @@ a {
   color: var(--muted);
   font-size: 9px;
   line-height: 1.2;
+}
+
+.duty-cell-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 1px solid #2f8a6b;
+  border-radius: 999px;
+  background: #e2f4ec;
+  color: #145741;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .duty-cell-state {

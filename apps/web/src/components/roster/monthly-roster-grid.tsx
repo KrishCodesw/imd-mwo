@@ -9,6 +9,10 @@ import { getEntriesByStaffAndDate } from "@/lib/roster/adapter";
 import { EditableCell } from "@/components/roster/editable-cell";
 import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterLocation } from "@/lib/api/types";
+import {
+  getApprovedLeaveFor,
+  type LeaveOverlay,
+} from "@/lib/roster/leave-overlay";
 
 type MonthlyRosterGridProps = {
   monthLabel: string;
@@ -17,6 +21,7 @@ type MonthlyRosterGridProps = {
   view: MonthlyRosterView;
   editMode: boolean;
   draftActions: DraftAction[];
+  leaveOverlay?: LeaveOverlay;
   onStageCreate: (
     staffId: string,
     date: string,
@@ -47,6 +52,7 @@ export function MonthlyRosterGrid({
   view,
   editMode,
   draftActions,
+  leaveOverlay,
   onStageCreate,
   onStageUpdate,
   onStageDelete,
@@ -110,6 +116,11 @@ export function MonthlyRosterGrid({
                       entries={entries}
                       draftActions={draftActions}
                       editMode={editMode}
+                      approvedLeave={getApprovedLeaveFor(
+                        leaveOverlay,
+                        member.staffId,
+                        day.date,
+                      )}
                       onStageCreate={onStageCreate}
                       onStageUpdate={onStageUpdate}
                       onStageDelete={onStageDelete}

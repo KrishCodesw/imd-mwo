@@ -53,6 +53,41 @@ Used in `apps/web/src/lib/auth`. These describe the client behaviour, not an MWO
   is sent. A cross-site deployment needs a different cookie and CORS policy.
 - There is no public registration, password reset or multi-factor login in this phase.
 
+## Frontend leave and attendance assumptions
+
+Used in `apps/web/src/lib/leave` and the leave screens. These describe the client
+behaviour and current API limits, not MWO policy. Check `docs/rules.md` before
+treating any displayed value as policy.
+
+- The leave calendar reads `GET /api/leave`, `GET /api/leave/types` and
+  `GET /api/leave/blocks`. It never falls back to mock data. Type and status
+  filters are applied in the browser because the current API has no type filter.
+- Leave requests are single-date only. The end-date control is fixed to the start
+  date until Track A adds `end_date` to the API and the leave contract is updated
+  with approval from all three tracks.
+- The request form creates a draft (`POST /api/leave`) and then submits it
+  (`POST /api/leave/:id/submit`). If submit fails after create, the request stays
+  a draft with a retry action, so the user does not create duplicates.
+- Leave history is scoped to the signed-in user's linked staff record. An account
+  without a linked staff record cannot create or list leave; it is not shown
+  another user's requests.
+- Approval and rejection use the existing endpoints. Rejection accepts no reason
+  body in the current API, so the UI does not collect one. `INVALID_TRANSITION`
+  and `AMBIGUOUS_VACATED_DUTY` are surfaced to the admin.
+- Approval never changes a roster entry in the frontend. The roster shows approved
+  leave from `GET /api/leave/blocks` as a marker beside the duty code; duty codes
+  are never replaced or hidden and leave reasons are never shown on the roster.
+  Pending leave is excluded from the roster overlay.
+- A leave response includes `staff_name` but not designation, so the leave detail
+  view omits designation until the API provides it.
+- Attendance is not implemented. The current API has no attendance model, routes
+  or permissions, and `docs/contracts/attendance.schema.json` is a draft. The web
+  app therefore renders no attendance controls or badges instead of inventing
+  values such as "Present".
+- The admin staff filter for the leave calendar is not implemented because there
+  is no `GET /api/staff` list endpoint. The calendar filters by leave type and
+  status only.
+
 ## Solver proof of concept assumptions
 
 The solver is a technical proof of concept. The current model does not establish MWO policy.

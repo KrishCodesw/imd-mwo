@@ -45,6 +45,9 @@ export const PERMISSIONS = {
   SESSION_MANAGE_SELF: "session:manage:self",
   SESSION_MANAGE_ANY: "session:manage:any",
   USER_MANAGE: "user:manage",
+  LEAVE_READ: "leave:read",
+  LEAVE_WRITE: "leave:write",
+  LEAVE_APPROVE: "leave:approve",
 } as const;
 
 export function hasPermission(user: AuthUser | null, permission: string): boolean {

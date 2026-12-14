@@ -412,6 +412,17 @@
   font-size: 10px;
 }
 
+.entryLeave {
+  margin-left: 5px;
+  padding: 0 5px;
+  border: 1px solid #2f8a6b;
+  border-radius: 999px;
+  background: #e2f4ec;
+  color: #145741;
+  font-size: 9px;
+  font-weight: 600;
+}
+
 .entryDuty {
   display: flex;
   flex-shrink: 0;

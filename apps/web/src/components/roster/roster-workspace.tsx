@@ -39,11 +39,16 @@ import {
   createAbortController,
   createRosterEntry,
   deleteRosterEntry,
+  fetchLeaveBlocks,
   fetchMonthlyRoster,
   RosterApiError,
   updateRosterEntry,
 } from "@/lib/api/client";
 import type { RosterLocation } from "@/lib/api/types";
+import {
+  buildLeaveOverlay,
+  type LeaveOverlay,
+} from "@/lib/roster/leave-overlay";
 import { useAuth } from "@/lib/auth/provider";
 import { useCompactViewport } from "@/lib/use-compact-viewport";
 import { MobileRoster } from "@/components/roster/mobile/mobile-roster";
@@ -81,6 +86,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const [view, setView] = useState<MonthlyRosterView | null>(null);
   const [status, setStatus] = useState<ViewStatus>("loading");
   const [error, setError] = useState<RosterApiError | null>(null);
+  const [leaveOverlay, setLeaveOverlay] = useState<LeaveOverlay>(() => new Map());
 
   // Edit mode + draft state
   const [editMode, setEditMode] = useState(false);
@@ -190,6 +196,26 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
       controller.abort();
     };
   }, [month, fetchRoster, abortPrevious]);
+
+  // Load approved leave for the month. This is a read-only overlay: a failure
+  // must never stop the roster from rendering.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadLeave = async () => {
+      try {
+        const blocks = await fetchLeaveBlocks(month, controller.signal);
+        if (controller.signal.aborted) return;
+        setLeaveOverlay(buildLeaveOverlay(blocks));
+      } catch {
+        if (controller.signal.aborted) return;
+        setLeaveOverlay(new Map());
+      }
+    };
+
+    void loadLeave();
+    return () => controller.abort();
+  }, [month]);
 
   // Load draft when month changes. Drafts are an admin editing feature, so a
   // read-only user must never hydrate or see another user's staged changes.
@@ -541,6 +567,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         error={error}
         onRetry={retry}
         canWriteRoster={canWriteRoster}
+        leaveOverlay={leaveOverlay}
         currentStaffId={user?.staff_id ?? null}
         currentStaffName={user?.name ?? null}
         editMode={effectiveEditMode}
@@ -759,6 +786,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               view={view}
               editMode={effectiveEditMode}
               draftActions={draftActions}
+              leaveOverlay={leaveOverlay}
               onStageCreate={handleStageCreate}
               onStageUpdate={handleStageUpdate}
               onStageDelete={handleStageDelete}
@@ -823,10 +851,12 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
           </div>
 
           <DailyDutyBoard
+            date={selectedDate}
             dateLabel={dateLabel}
             locations={locationsForDate}
             editMode={effectiveEditMode}
             draftActions={draftActions}
+            leaveOverlay={leaveOverlay}
             onStageUpdate={handleStageUpdate}
             onStageDelete={handleStageDelete}
           />

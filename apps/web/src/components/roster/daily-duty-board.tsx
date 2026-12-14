@@ -5,8 +5,13 @@ import type { RosterEntryView } from "@/lib/roster/adapter";
 import { DUTY_OPTIONS } from "@/lib/roster/duty-options";
 import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterLocation } from "@/lib/api/types";
+import {
+  getApprovedLeaveFor,
+  type LeaveOverlay,
+} from "@/lib/roster/leave-overlay";
 
 type DailyDutyBoardProps = {
+  date: string;
   dateLabel: string;
   locations: Array<{
     location: string;
@@ -14,6 +19,7 @@ type DailyDutyBoardProps = {
   }>;
   editMode: boolean;
   draftActions: DraftAction[];
+  leaveOverlay?: LeaveOverlay;
   onStageUpdate: (
     entryId: string,
     duty: string,
@@ -46,10 +52,12 @@ function DutyChip({ code, active, onClick, onMouseEnter, onMouseLeave }: DutyChi
 }
 
 export function DailyDutyBoard({
+  date,
   dateLabel,
   locations,
   editMode,
   draftActions,
+  leaveOverlay,
   onStageUpdate,
   onStageDelete,
 }: DailyDutyBoardProps) {
@@ -92,6 +100,11 @@ export function DailyDutyBoard({
                     const showChips =
                       editMode &&
                       (chipHover === entry.entryId || pendingDelete || !!staged);
+                    const approvedLeave = getApprovedLeaveFor(
+                      leaveOverlay,
+                      entry.staffId,
+                      date,
+                    );
 
                     return (
                       <li
@@ -150,6 +163,16 @@ export function DailyDutyBoard({
                         <span className="duty-official-source">
                           [{entry.source}]
                         </span>
+
+                        {approvedLeave ? (
+                          <span
+                            className="duty-official-leave"
+                            title={`Approved leave: ${approvedLeave.type}`}
+                          >
+                            <span aria-hidden="true">✓</span> Leave ·{" "}
+                            {approvedLeave.type}
+                          </span>
+                        ) : null}
 
                         {!showChips && editMode && !pendingDelete && (
                           <span

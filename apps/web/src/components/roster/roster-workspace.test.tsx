@@ -91,6 +91,8 @@ function authValue(canWriteRoster: boolean): AuthContextValue {
     },
     status: "authenticated",
     canWriteRoster,
+    canWriteLeave: canWriteRoster,
+    canApproveLeave: canWriteRoster,
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),
