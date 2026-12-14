@@ -179,3 +179,50 @@ model AuthSession {
   @@index([familyId])
   @@map("auth_sessions")
 }
+
+enum AuditAction {
+  ROSTER_ENTRY_CREATED
+  ROSTER_ENTRY_UPDATED
+  ROSTER_ENTRY_DELETED
+  ROSTER_SUBMITTED
+  SHEET_GENERATED
+}
+
+/// Append-only record of an approved change (DATA-004, CORE-004).
+/// Rows are protected by a database trigger: no update and no delete.
+model AuditEvent {
+  id         String      @id @default(cuid())
+  occurredAt DateTime    @default(now()) @map("occurred_at")
+  actorId    String      @map("actor_id")
+  actorEmail String?     @map("actor_email")
+  actorRole  String      @map("actor_role")
+  action     AuditAction
+  targetType String      @map("target_type")
+  targetId   String      @map("target_id")
+  before     Json?
+  after      Json?
+  reason     String?
+  source     String      @default("api")
+  /// Roster month the event belongs to, so the audit list can filter by month.
+  scopeMonth String?     @map("scope_month")
+
+  @@index([occurredAt])
+  @@index([targetType, targetId])
+  @@index([scopeMonth])
+  @@map("audit_events")
+}
+
+/// A stored generated duty arrangement sheet (SHEET-011, DATA-007).
+model GeneratedSheet {
+  id          String   @id @default(cuid())
+  month       String
+  sheetDate   DateTime @map("sheet_date") @db.Date
+  location    String?
+  generatedAt DateTime @default(now()) @map("generated_at")
+  generatedBy String   @map("generated_by")
+  rows        Json
+  warnings    Json
+
+  @@index([month, sheetDate])
+  @@map("generated_sheets")
+}

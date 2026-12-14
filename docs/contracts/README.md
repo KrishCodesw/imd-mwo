@@ -8,6 +8,8 @@ Tracks A, B and C before they are treated as stable.
 | Staff seed | A to C | `staff.schema.json` | `examples/staff.json` |
 | Auth session | A to B | `auth.schema.json` | `examples/auth.json` |
 | Duty arrangement sheet | A to B and C | `duty-arrangement-sheet.schema.json` | `examples/duty-arrangement-sheet.json` |
+| Generated sheet document | A to B and C | `sheet-document.schema.json` | `examples/sheet-document.json` |
+| Audit event | A to B and C | `audit-event.schema.json` | `examples/audit-event.json` |
 | Roster view | A to B and C | `roster.schema.json` | `examples/roster.json` |
 | Leave record | A to B and C | `leave.schema.json` | `examples/leave.json` |
 | Attendance record | A to B | `attendance.schema.json` | `examples/attendance.json` |

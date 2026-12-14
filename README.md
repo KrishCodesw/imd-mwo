@@ -85,6 +85,11 @@ Requirements: Node.js 22+, npm, Docker, and PostgreSQL access (local or Docker).
    Fill in `ACCESS_TOKEN_SECRET`, `SEED_ADMIN_*` and `SEED_EMPLOYEE_*` in `.env` first.
    The sample values are for local development only.
 
+   Re-run `npm run db:seed --workspace @imd-mwo/api` after pulling a branch that adds a
+   permission, a staff member or a sample roster row. Roles and permissions are database
+   rows, so a migration does not grant them, and a missing permission only shows up as a
+   `403 FORBIDDEN` on the new route. See `docs/assumptions.md`.
+
 5. Start the API:
 
    ```bash
@@ -149,6 +154,37 @@ Admins with `roster:write` can create, update, and delete through a staged draft
 - Drafts persist to `localStorage` (24-hour TTL, per month) so they survive refreshes.
   Drafts are loaded only for users with `roster:write`; read-only users never see them.
 - Nothing is written to the API until you explicitly submit; nothing is shown as live until submitted.
+
+## Duty sheet and Excel export
+
+Administrators get a **Duty sheets** link (`/sheets`) in the main navigation:
+
+- Pick a month, then **Submit month** to record the roster approval (`POST
+  /api/rosters/:month/submissions`). The admin submission is the approval event;
+  there is no second approver.
+- **Generate sheet** stores a new duty arrangement sheet and writes one audit row.
+  It never changes the live roster.
+- The sheet table shows one row per staff member and duty date with the duty code,
+  leave type, row kind and remark exactly as recorded. Generation warnings are shown
+  verbatim; nothing is hidden or guessed.
+- **Print / Save as PDF** opens the printable page (`GET /api/sheets/:id/print`)
+  fetched with the access token, so use the browser's print command to save a PDF.
+- **Export to Excel** downloads `duty-roster-YYYY-MM.xlsx`
+  (`GET /api/rosters/:month/export.xlsx`).
+- The audit history for the month lists roster changes, the submission, generated
+  sheets and leave decisions, newest first.
+
+The Excel workbook mirrors the roster grid: one worksheet per location (`MWO`, then
+`Juhu`), one row per staff member, one column per day of the month and the duty code
+copied verbatim. A day with no entry stays blank, because `-` and `OFF` are duty codes
+with their own meaning. The export is the roster, so it carries no leave type or
+remark. The roster page has the same **Export to Excel** button for every signed-in
+user with `roster:read`.
+
+Cancelled rows need the cover and swap ledger (`#10`), so every generated sheet reports
+`CANCELLED_ROWS_UNAVAILABLE`. Attendance is not in the sheet: the attendance contract is
+still a draft and there is no attendance model or route.
+See `docs/decisions/0004-phase-2-mwo-decisions.md`.
 
 ## Working rules
 

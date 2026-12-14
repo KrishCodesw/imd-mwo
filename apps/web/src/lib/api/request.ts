@@ -65,13 +65,15 @@ function buildApiError(response: Response): Promise<RosterApiError> {
 }
 
 /**
- * Performs one HTTP request and normalises failures. Every request is sent with
- * credentials so the HttpOnly refresh cookie reaches the auth endpoints.
+ * Performs one HTTP request and normalises transport and HTTP failures. The
+ * response is returned unparsed so callers can read JSON, text or binary bodies.
+ * Every request is sent with credentials so the HttpOnly refresh cookie reaches
+ * the auth endpoints.
  */
-export async function apiRequest<T>(
+export async function apiFetch(
   path: string,
   options: ApiRequestOptions = {},
-): Promise<T> {
+): Promise<Response> {
   const apiBaseUrl = getApiBaseUrl();
   if (!apiBaseUrl) {
     throw new RosterApiError(
@@ -105,14 +107,24 @@ export async function apiRequest<T>(
     );
   }
 
-  // HTTP 204 has no body; do not attempt to parse JSON.
-  if (response.status === 204) {
-    return null as unknown as T;
-  }
-
   if (!response.ok) {
     throw await buildApiError(response);
   }
 
+  return response;
+}
+
+/**
+ * Performs one HTTP request and parses the JSON body. HTTP 204 has no body, so
+ * callers receive `null` instead of a parse error.
+ */
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const response = await apiFetch(path, options);
+  if (response.status === 204) {
+    return null as unknown as T;
+  }
   return parseJsonBody<T>(response);
 }

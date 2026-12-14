@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v0/sheet-document.schema.json",
+  "title": "SheetDocument (v0)",
+  "description": "A generated duty arrangement sheet. The rows use the same shape as duty-arrangement-sheet.schema.json, wrapped with the generation record required by SHEET-011. Draft: needs approval from Tracks A, B and C. Signature authority, issue process and final layout are unconfirmed (SHEET-013, SHEET-015).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sheet_id", "sheet_date", "month", "generated_at", "generated_by", "rows", "warnings", "source"],
+  "properties": {
+    "sheet_id": {"type": "string", "minLength": 1},
+    "sheet_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the sheet is issued, not the duty date (SHEET-005)."
+    },
+    "month": {"type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"},
+    "location": {
+      "type": ["string", "null"],
+      "enum": ["MWO", "Juhu", null],
+      "description": "Null when the sheet covers every location."
+    },
+    "generated_at": {"type": "string", "format": "date-time"},
+    "generated_by": {"type": "string", "minLength": 1},
+    "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}},
+    "warnings": {"type": "array", "items": {"$ref": "#/$defs/warning"}},
+    "source": {"$ref": "#/$defs/source"}
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sheet_date",
+        "location",
+        "date",
+        "name",
+        "designation",
+        "duty",
+        "leave_type",
+        "remark",
+        "kind"
+      ],
+      "properties": {
+        "sheet_date": {"type": "string", "format": "date"},
+        "location": {"type": "string", "enum": ["MWO", "Juhu"]},
+        "date": {"type": "string", "format": "date"},
+        "name": {"type": "string", "minLength": 1},
+        "designation": {
+          "type": "string",
+          "enum": ["Meteorologist-A", "Meteorologist-B", "Scientific Assistant", "MTS"]
+        },
+        "duty": {"type": "string", "enum": ["M", "E", "N", "MJ", "EJ", "D1", "-", "OFF"]},
+        "leave_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "Casual Leave",
+            "Earned Leave",
+            "Paternity Leave",
+            "Restricted Holiday",
+            "Compensatory Leave",
+            null
+          ]
+        },
+        "remark": {"type": "string"},
+        "kind": {"type": "string", "enum": ["roster", "leave", "cover", "cancelled"]}
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules_version", "roster_version", "roster_month"],
+      "properties": {
+        "rules_version": {"type": "string", "minLength": 1},
+        "roster_version": {
+          "type": ["string", "null"],
+          "description": "Null until a roster version model exists (DATA-005, SHEET-011)."
+        },
+        "roster_month": {"type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"}
+      }
+    }
+  }
+}

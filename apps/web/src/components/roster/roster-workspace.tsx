@@ -50,6 +50,7 @@ import {
   type LeaveOverlay,
 } from "@/lib/roster/leave-overlay";
 import { useAuth } from "@/lib/auth/provider";
+import { downloadRosterExport } from "@/lib/roster/export";
 import { useCompactViewport } from "@/lib/use-compact-viewport";
 import { MobileRoster } from "@/components/roster/mobile/mobile-roster";
 
@@ -96,6 +97,10 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+
+  // Excel export of the month, mirroring the grid on screen.
+  const [exportStatus, setExportStatus] = useState<"idle" | "exporting">("idle");
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   // Submitted actions kept temporarily so Cmd+Z / Ctrl+Z can reverse them
   const [submittedActions, setSubmittedActions] = useState<Array<{
@@ -177,6 +182,29 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     setStatus("error");
   }
 
+  /**
+   * Downloads the month as an Excel workbook. The workbook mirrors this grid:
+   * one worksheet per location, one row per staff member, one column per day.
+   */
+  const handleExport = useCallback(async () => {
+    setExportStatus("exporting");
+    setExportMessage(null);
+    try {
+      const filename = await downloadRosterExport(month);
+      setExportMessage(`Saved ${filename}.`);
+    } catch (err) {
+      const apiError = err instanceof RosterApiError
+        ? err
+        : new RosterApiError(String(err ?? "Unknown error"), {
+            code: "NETWORK_ERROR",
+            status: 0,
+          });
+      setExportMessage(apiError.message);
+    } finally {
+      setExportStatus("idle");
+    }
+  }, [month]);
+
   useEffect(() => {
     abortPrevious();
     const controller = createAbortController();
@@ -233,6 +261,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     setSelectedDate((current) => clampDateToMonth(current, year, monthIndex));
     setStatus("loading");
     setError(null);
+    setExportMessage(null);
   }
 
   function handleDateChange(value: string) {
@@ -587,6 +616,8 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         onDiscardAll={handleDiscardAll}
         onUndo={handleUndo}
         onDismissConflicts={() => setConflicts([])}
+        onExport={handleExport}
+        exportStatus={exportStatus}
       />
     );
   }
@@ -746,9 +777,20 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               monthIndex={selectedParts.monthIndex}
               onChange={handleMonthChange}
             />
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => {
+                void handleExport();
+              }}
+              disabled={exportStatus === "exporting" || view.days.length === 0}
+            >
+              {exportStatus === "exporting" ? "Exporting…" : "Export to Excel"}
+            </button>
             <p className="toolbar-note">
               {view.staff.length} staff members · {calendarDays.length} days
               {hasDrafts ? ` · ${draftCount(draftState)} staged` : ""}
+              {exportMessage ? ` · ${exportMessage}` : ""}
             </p>
           </div>
 

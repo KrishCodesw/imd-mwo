@@ -51,7 +51,7 @@ const rosterRow = {
 };
 
 function makePrisma() {
-  return {
+  const prisma = {
     staff: {
       findUnique: vi.fn().mockResolvedValue(staff),
       findMany: vi.fn().mockResolvedValue([staff]),
@@ -69,8 +69,38 @@ function makePrisma() {
       update: vi.fn().mockResolvedValue({ ...rosterRow, duty: "E" }),
       delete: vi.fn().mockResolvedValue(rosterRow),
     },
+    auditEvent: {
+      create: vi.fn().mockImplementation((args: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: "audit-1",
+          occurredAt: new Date("2026-11-12T06:00:00.000Z"),
+          actorId: "user-1",
+          actorEmail: "admin@mwo.local",
+          actorRole: "ADMIN",
+          before: null,
+          after: null,
+          reason: null,
+          source: "api",
+          ...args.data,
+        })),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    leaveDecision: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    generatedSheet: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn(),
+    },
     $disconnect: vi.fn(),
-  } as unknown as PrismaClient;
+  } as unknown as PrismaClient & {
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) => Promise<unknown>;
+  };
+
+  (prisma as unknown as Record<string, unknown>).$transaction = vi.fn()
+    .mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
+
+  return prisma;
 }
 
 describe("roster API", () => {

@@ -2299,3 +2299,233 @@ a {
     width: 170px;
   }
 }
+
+/* ---------------------------------------------------------------- */
+/* Duty sheet workspace (Issue #9)                                   */
+/* ---------------------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sheet-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sheet-note-field {
+  max-width: 360px;
+}
+
+.sheet-notice,
+.sheet-error {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.sheet-notice {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sheet-error {
+  background: #fdf1f1;
+  border-color: #f0c9c9;
+  color: #8d2b2b;
+}
+
+.sheet-warnings {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #efd9a8;
+  border-radius: 8px;
+  background: #fdf7e8;
+  color: #6b4e12;
+}
+
+.sheet-warnings h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sheet-warnings ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.sheet-warnings li + li {
+  margin-top: 4px;
+}
+
+.sheet-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sheet-table th,
+.sheet-table td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.sheet-table th {
+  background: #f2f4f6;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.sheet-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sheet-table td:last-child {
+  white-space: normal;
+  min-width: 10ch;
+}
+
+.sheet-kind {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  background: #f4f6f7;
+  color: var(--muted);
+}
+
+.sheet-kind--roster {
+  border-color: #c6d5e0;
+  background: #eef4f8;
+  color: #29475e;
+}
+
+.sheet-kind--leave {
+  border-color: #cddcbf;
+  background: #f0f6e9;
+  color: #3f5c25;
+}
+
+.sheet-kind--cover {
+  border-color: #e2d2b4;
+  background: #fbf4e6;
+  color: #6b4e12;
+}
+
+.sheet-kind--cancelled {
+  border-color: #e6c3c3;
+  background: #fbf0f0;
+  color: #8d2b2b;
+}
+
+.sheet-footnote {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.audit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.audit-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.audit-item-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.audit-action {
+  font-weight: 600;
+}
+
+.audit-target {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.audit-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.audit-source {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+
+.audit-source--leave_decision {
+  border-color: #cddcbf;
+  background: #f0f6e9;
+  color: #3f5c25;
+}
+
+.audit-reason {
+  margin: 8px 0 0;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .sheet-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sheet-note-field {
+    max-width: none;
+  }
+}

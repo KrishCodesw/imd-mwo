@@ -81,7 +81,7 @@ Keep the original source wording when a rule is transcribed from a sheet. Add a 
 | CORE-001 | `OBSERVED` | The system prepares roster data and duty-arrangement output. It supports admin review and change. | Team plan, section 1. | `PARTIAL` |
 | CORE-002 | `OBSERVED` | The system must not make a live assignment from a solver proposal. An authorised admin must approve the change. | Team plan, sections 1 and 3; solver contract. | `PARTIAL` |
 | CORE-003 | `CONFIRMED` | A successful submission by an authorised admin counts as approval of the submitted roster changes. The submitted changes become part of the live API roster. The MVP does not require a second approver. | Project decision confirmed by the user on 11 December 2026. | `PARTIAL` |
-| CORE-004 | `PROPOSED` | Record the submitting admin, submission time and submitted changes. | Audit and traceability safeguard. | `NOT IMPLEMENTED` |
+| CORE-004 | `PROPOSED` | Record the submitting admin, submission time and submitted changes. | Audit and traceability safeguard. | `PARTIAL` |
 | CORE-005 | `PROPOSED` | Keep a solver proposal separate from the live roster until an authorised admin submits it. | Human approval safeguard. | `PARTIAL` |
 | CORE-006 | `PROPOSED` | Do not report a roster as fully valid when a required check is unresolved. Show `NOT_EVALUATED` or `NEEDS_ADMIN_REVIEW`. | Safe validation behaviour. | `NOT IMPLEMENTED` |
 | CORE-007 | `PROPOSED` | Keep the source row or source reference for each imported duty-arrangement entry. | Import traceability safeguard. | `NOT IMPLEMENTED` |
@@ -507,17 +507,17 @@ Do not assume that a person can move between locations on the same date. Require
 | SHEET-001 | `OBSERVED` | The system replaces daily manual Excel duty-arrangement sheets. | Team plan, section 1. | `PARTIAL` |
 | SHEET-002 | `OBSERVED` | Sample data has both a sheet date and a duty date. | `duty-arrangement-sheet.schema.json` and sample data. | `IMPLEMENTED` in contract |
 | SHEET-003 | `OBSERVED` | The draft sheet contract has `roster`, `leave`, `cover` and `cancelled` event kinds. | Draft v0 contract. | `PARTIAL` |
-| SHEET-004 | `PROPOSED` | Generate each sheet from the approved live roster and approved change records. | Data integrity proposal. | `NOT IMPLEMENTED` |
+| SHEET-004 | `PROPOSED` | Generate each sheet from the approved live roster and approved change records. | Data integrity proposal. | `PARTIAL` |
 | SHEET-005 | `PROPOSED` | Keep the sheet issue date separate from the duty date. | Contract rule. | `PARTIAL` |
-| SHEET-006 | `PROPOSED` | Group entries by duty date and location. | Output design proposal. | `NOT IMPLEMENTED` |
+| SHEET-006 | `PROPOSED` | Group entries by duty date and location. | Output design proposal. | `PARTIAL` |
 | SHEET-007 | `PROPOSED` | Keep roster, leave, cover and cancellation events distinct. | Output design proposal. | `PARTIAL` |
 | SHEET-008 | `PROPOSED` | Show the original assignment and its replacement link for cover. | Traceability proposal. | `NOT IMPLEMENTED` |
 | SHEET-009 | `PROPOSED` | Preserve unexplained source remarks. Do not rewrite their meaning. | Import and output safeguard. | `PARTIAL` |
 | SHEET-010 | `OBSERVED` | The team plan calls for English output, with Hindi as an option. | Team plan, Phase 2. | `NOT IMPLEMENTED` |
-| SHEET-011 | `PROPOSED` | Store the roster version and rules version used to create each sheet. | Traceability proposal. | `NOT IMPLEMENTED` |
-| SHEET-012 | `PROPOSED` | Compare generated output with the supplied sample sheets. Log every unexplained difference. | Team plan, pilot phase. | `NOT IMPLEMENTED` |
+| SHEET-011 | `PROPOSED` | Store the roster version and rules version used to create each sheet. | Traceability proposal. | `PARTIAL` |
+| SHEET-012 | `PROPOSED` | Compare generated output with the supplied sample sheets. Log every unexplained difference. | Team plan, pilot phase. | `PARTIAL` |
 | SHEET-013 | `UNRESOLVED` | MWO has not confirmed the final layout, signing authority or issue process. | Admin questions F2 and G3. | `NOT IMPLEMENTED` |
-| SHEET-014 | `OBSERVED` | The team plan calls for printable output and PDF export. | Team plan, Phase 2. | `NOT IMPLEMENTED` |
+| SHEET-014 | `OBSERVED` | The team plan calls for printable output and PDF export. | Team plan, Phase 2. | `IMPLEMENTED` — printable HTML plus roster Excel export (decision 0004); no server-side PDF |
 | SHEET-015 | `UNRESOLVED` | MWO has not confirmed the formal issue and distribution process for the sheet. | Admin questions F2 and F3. | `NOT IMPLEMENTED` |
 | SHEET-016 | `OBSERVED` | The source material distinguishes the sheet issue date from the duty date. One duty date can therefore appear in more than one issued sheet. | Sample duty-arrangement data and the provisional rules baseline. | `PARTIAL` |
 | SHEET-017 | `PROPOSED` | Prepare English output first. Add Hindi only after the required wording and translation have been reviewed. | Output language proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
@@ -627,11 +627,11 @@ Keep production generation and automatic cover disabled until MWO confirms the r
 |---|---|---|---|---|
 | DATA-001 | `OBSERVED` | The current database has staff, roster entries, roles, permissions, users and auth sessions. | `services/api/prisma/schema.prisma`. | `IMPLEMENTED` |
 | DATA-002 | `OBSERVED` | The current roster entry stores staff, date, location, duty and source. | Prisma schema. | `IMPLEMENTED` |
-| DATA-003 | `OBSERVED` | The current database does not include batch, cycle, leave, attendance, ledger or audit models. | Prisma schema. | `NOT IMPLEMENTED` |
-| DATA-004 | `PROPOSED` | Record the actor, time, action, target, before value, after value and reason for each approved change. | Audit proposal. | `NOT IMPLEMENTED` |
+| DATA-003 | `OBSERVED` | The current database does not include batch, cycle, attendance, ledger or audit models. It does now include the leave model. | Prisma schema. | `PARTIAL` |
+| DATA-004 | `PROPOSED` | Record the actor, time, action, target, before value, after value and reason for each approved change. | Audit proposal. | `PARTIAL` |
 | DATA-005 | `PROPOSED` | Keep historical roster versions. Do not overwrite the only copy of an approved roster. | History proposal. | `NOT IMPLEMENTED` |
 | DATA-006 | `PROPOSED` | Keep rules configuration versions and their effective dates. | Versioning proposal. | `NOT IMPLEMENTED` |
-| DATA-007 | `PROPOSED` | Link each generated sheet and solver run to its source roster and rules versions. | Traceability proposal. | `NOT IMPLEMENTED` |
+| DATA-007 | `PROPOSED` | Link each generated sheet and solver run to its source roster and rules versions. | Traceability proposal. | `PARTIAL` |
 | DATA-008 | `PROPOSED` | Protect leave remarks, contact details and account data from users without a need to view them. | Privacy safeguard. | `PARTIAL` |
 | DATA-009 | `UNRESOLVED` | MWO has not specified data retention, backup, restore or deletion rules. | Admin question G2. | `NOT IMPLEMENTED` |
 
@@ -727,14 +727,14 @@ This section separates the current repository from the planned product.
 | Admin edits | Local staged create, update and delete actions. | `OBSERVED` |
 | Submit | Submit sends individual API calls and refreshes the roster. | `OBSERVED` |
 | Duty validation | API checks basic shape, date and staff. It does not check duty meaning or MWO rules. | `OBSERVED` |
-| Leave | Draft contract only; no leave data model or feature. | `NOT IMPLEMENTED` |
+| Leave | Leave data model, balances and approval API exist. The leave form and calendar are not built. | `PARTIAL` |
 | Attendance | Draft contract only; no attendance feature. | `NOT IMPLEMENTED` |
 | Batch and cycle | No batch or cycle model in the current database. | `NOT IMPLEMENTED` |
 | Solver | Technical proof of concept only. | `PARTIAL` |
 | Cover workflow | No end-to-end proposal and approval feature. | `NOT IMPLEMENTED` |
 | Swap ledger | No ledger model or workflow. | `NOT IMPLEMENTED` |
-| Audit | No complete audit event model. | `NOT IMPLEMENTED` |
-| Sheet export | Contract and plan exist; production output is not established by the reviewed code. | `NOT VERIFIED` |
+| Audit | Append-only audit events for roster entries, roster submission and sheet generation, combined with leave decisions. | `PARTIAL` |
+| Sheet export | Generated sheet document, stored sheet, printable HTML and Excel export of the roster grid, one worksheet per location. Formal issue and signing are not built. | `PARTIAL` |
 | Notifications | No approved channel or send workflow. | `NOT IMPLEMENTED` |
 | AI | Proposed in the team plan only. | `NOT IMPLEMENTED` |
 | Public roster page | The team plan mentions a public display. Current roster routes require a signed-in user. | `UNRESOLVED` |
@@ -797,7 +797,7 @@ Keep each question open until the named authority supplies an answer. The defaul
 
 | ID | Question | Blocks | Safe action until resolved |
 |---|---|---|---|
-| A1 | What is a batch? How many batches exist? | Cycle generation | Do not generate by batch. |
+| A1 | What is a batch? How many batches exist? | Cycle generation | Do not generate by batch. Phase 2 does not model a batch (decision 0004). |
 | A2 | Is the cycle exactly `E, M, E, M/N, -, N, -, OFF`? Is it eight days? | Cycle generation | Preserve the source sequence only. |
 | A3 | What does `M/N` mean? | Cycle generation | Do not expand the token. |
 | A4 | What is the difference between `-` and `OFF`? | Availability and rest | Keep the values distinct. |

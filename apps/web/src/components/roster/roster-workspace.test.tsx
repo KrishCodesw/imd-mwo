@@ -16,8 +16,16 @@ const rosterApi = vi.hoisted(() => ({
   deleteRosterEntry: vi.fn(),
 }));
 
+const exportApi = vi.hoisted(() => ({
+  downloadRosterExport: vi.fn(),
+}));
+
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => authState.value,
+}));
+
+vi.mock("@/lib/roster/export", () => ({
+  downloadRosterExport: exportApi.downloadRosterExport,
 }));
 
 vi.mock("@/lib/api/client", () => ({
@@ -142,6 +150,17 @@ describe("RosterWorkspace read-only access", () => {
     vi.clearAllMocks();
   });
 
+  it("still offers the Excel export to a read-only user", async () => {
+    exportApi.downloadRosterExport.mockResolvedValue(`duty-roster-${MONTH}.xlsx`);
+    await renderWorkspace(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+
+    await waitFor(() => {
+      expect(exportApi.downloadRosterExport).toHaveBeenCalledWith(MONTH);
+    });
+  });
+
   it("hides every roster write control from a user without roster:write", async () => {
     await renderWorkspace(false);
 
@@ -188,11 +207,35 @@ describe("RosterWorkspace admin access", () => {
   beforeEach(() => {
     localStorage.clear();
     rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    exportApi.downloadRosterExport.mockResolvedValue(`duty-roster-${MONTH}.xlsx`);
   });
 
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it("downloads the month as an Excel workbook from the toolbar", async () => {
+    await renderWorkspace(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+
+    await waitFor(() => {
+      expect(exportApi.downloadRosterExport).toHaveBeenCalledWith(MONTH);
+    });
+    expect(screen.getByText(/Saved duty-roster-2026-10\.xlsx\./)).toBeTruthy();
+  });
+
+  it("reports an export failure without losing the roster", async () => {
+    exportApi.downloadRosterExport.mockRejectedValue(new Error("Export unavailable."));
+    await renderWorkspace(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Export unavailable\./)).toBeTruthy();
+    });
+    expect(screen.getAllByText("Aarti Thakur").length).toBeGreaterThan(0);
   });
 
   it("keeps the staged editing flow for a user with roster:write", async () => {

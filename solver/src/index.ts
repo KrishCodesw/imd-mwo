@@ -2,5 +2,8 @@ export * from "./contracts.js";
 export * from "./domain.js";
 export * from "./roster-model.js";
 export * from "./seed.js";
+export * from "./sheet.js";
+export * from "./sheet-compare.js";
+export * from "./sheet-html.js";
 export * from "./validation-contract.js";
 export * from "./validation.js";

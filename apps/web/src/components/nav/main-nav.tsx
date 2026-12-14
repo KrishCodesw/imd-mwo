@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/provider";
-import { canAccessPersonalLeave } from "@/lib/auth/access";
+import { canAccessDutySheets, canAccessPersonalLeave } from "@/lib/auth/access";
 import type { AuthUser } from "@/lib/auth/types";
 
 type NavItem = {
@@ -22,18 +22,27 @@ const MY_LEAVE_ITEM: NavItem = {
   label: "My leave",
 };
 
+/** Administrative screens: duty sheets, generation and the audit history. */
+const DUTY_SHEETS_ITEM: NavItem = {
+  href: "/sheets",
+  label: "Duty sheets",
+};
+
 /**
  * Employee navigation always includes personal leave. Administrators only see
  * it when the account is linked to a staff record and may request leave; their
  * approvals happen from the leave calendar instead.
+ *
+ * Duty sheets are administrative, so only an administrator sees that link.
  */
 export function getMainNavItems(
   user: AuthUser | null,
   canWriteLeave: boolean,
 ): NavItem[] {
-  return canAccessPersonalLeave(user, canWriteLeave)
-    ? [...BASE_NAV_ITEMS, MY_LEAVE_ITEM]
-    : BASE_NAV_ITEMS;
+  const items = [...BASE_NAV_ITEMS];
+  if (canAccessDutySheets(user)) items.push(DUTY_SHEETS_ITEM);
+  if (canAccessPersonalLeave(user, canWriteLeave)) items.push(MY_LEAVE_ITEM);
+  return items;
 }
 
 function isActiveRoute(pathname: string | null, href: string): boolean {

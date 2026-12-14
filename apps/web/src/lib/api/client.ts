@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  apiFetch,
   apiRequest,
   getApiBaseUrl,
   RosterApiError,
@@ -23,15 +24,11 @@ export { RosterApiError };
  * token. A failed refresh clears the local session so `RequireAuth` can send
  * the browser back to the login screen.
  */
-export async function apiRequestWithAuth<T>(
-  path: string,
-  options: ApiRequestOptions = {},
+async function withAuthRetry<T>(
+  run: (token: string | null) => Promise<T>,
 ): Promise<T> {
   try {
-    return await apiRequest<T>(path, {
-      ...options,
-      token: getAccessToken(),
-    });
+    return await run(getAccessToken());
   } catch (err) {
     if (!(err instanceof RosterApiError) || err.status !== 401) {
       throw err;
@@ -40,11 +37,27 @@ export async function apiRequestWithAuth<T>(
     const session = await refreshSession();
     if (!session) throw err;
 
-    return apiRequest<T>(path, {
-      ...options,
-      token: session.access_token,
-    });
+    return run(session.access_token);
   }
+}
+
+/** Authenticated JSON request with one refresh-and-retry on 401. */
+export function apiRequestWithAuth<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return withAuthRetry((token) => apiRequest<T>(path, { ...options, token }));
+}
+
+/**
+ * Authenticated request that returns the raw response. Used for downloads and
+ * printable HTML, where the body is not JSON.
+ */
+export function apiFetchWithAuth(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<Response> {
+  return withAuthRetry((token) => apiFetch(path, { ...options, token }));
 }
 
 /**

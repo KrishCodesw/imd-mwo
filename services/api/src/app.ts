@@ -12,6 +12,7 @@ import { loadConfig, type AppConfig } from "./config.js";
 import { AppError, errorBody } from "./http/errors.js";
 import { registerRosterRoutes } from "./roster.js";
 import { registerLeaveRoutes } from "./leave.js";
+import { registerSheetRoutes } from "./sheets.js";
 
 export type AppOptions = {
   prisma?: PrismaClient;
@@ -179,6 +180,7 @@ export function buildApp(options: AppOptions = {}) {
     registerAuthRoutes(api, authService, authGuards);
     registerRosterRoutes(api, prisma, authGuards);
     registerLeaveRoutes(api, prisma, authGuards);
+    registerSheetRoutes(api, prisma, authGuards);
   });
 
   if (ownsPrismaClient) {

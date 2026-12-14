@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { describe, it, beforeAll, afterAll, expect } from "vitest";
+import ExcelJS from "exceljs";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app.js";
 import { testConfig } from "./test-config.js";
@@ -139,6 +140,89 @@ integration("roster API PostgreSQL integration", () => {
       .flatMap((day: { entries: Array<{ id: string; duty: string }> }) => day.entries);
     expect(staffEntries.filter((entry: { duty: string }) => ["M", "N"].includes(entry.duty))).toHaveLength(2);
     expect(staffEntries.every((entry: { id: string }) => Boolean(entry.id))).toBe(true);
+  });
+
+  it("exports the roster month as one worksheet per location", async () => {
+    const api = app!;
+    const roster = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10",
+      headers: adminHeaders,
+    });
+    expect(roster.statusCode).toBe(200);
+
+    const response = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10/export.xlsx",
+      headers: adminHeaders,
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.headers["content-type"]).toContain("spreadsheetml.sheet");
+    expect(response.headers["content-disposition"]).toContain("duty-roster-2026-10.xlsx");
+    expect(Buffer.isBuffer(response.rawPayload)).toBe(true);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(response.rawPayload as unknown as ArrayBuffer);
+    expect(workbook.worksheets.map((sheet) => sheet.name).sort()).toEqual(["Juhu", "MWO"]);
+
+    const dayLabel = (date: string) =>
+      date.slice(8, 10) + " "
+      + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][
+        new Date(date + "T00:00:00.000Z").getUTCDay()
+      ];
+    const headerRow = 2;
+    const staffName = (sheet: ExcelJS.Worksheet, row: number) =>
+      String(sheet.getCell(row, 1).value ?? "");
+
+    // Every duty recorded by the roster API for October must appear in the
+    // workbook, in the worksheet and cell the grid layout implies.
+    const days = roster.json().days as Array<{
+      date: string;
+      location: string;
+      entries: Array<{ name: string; duty: string }>;
+    }>;
+    let checkedCells = 0;
+    for (const day of days) {
+      const sheet = workbook.getWorksheet(day.location);
+      expect(sheet, "missing worksheet for " + day.location).toBeTruthy();
+      expect(String(sheet!.getCell(headerRow, 4 + Number(day.date.slice(8, 10)) - 1).value))
+        .toBe(dayLabel(day.date));
+
+      for (const entry of day.entries) {
+        const row = Array.from({ length: sheet!.rowCount - headerRow }, (_unused, index) => headerRow + index + 1)
+          .find((candidate) => staffName(sheet!, candidate) === entry.name);
+        expect(row, "missing row for " + entry.name).toBeTruthy();
+        const cell = String(sheet!.getCell(row!, 4 + Number(day.date.slice(8, 10)) - 1).value ?? "");
+        expect(cell.split(" / ")).toContain(entry.duty);
+        checkedCells += 1;
+      }
+    }
+    expect(checkedCells).toBeGreaterThan(0);
+  });
+
+  it("lets an employee export the roster but rejects an invalid month", async () => {
+    const api = app!;
+
+    const employeeExport = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10/export.xlsx",
+      headers: employeeHeaders,
+    });
+    expect(employeeExport.statusCode).toBe(200);
+
+    const invalid = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-13/export.xlsx",
+      headers: adminHeaders,
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json().error.code).toBe("VALIDATION_ERROR");
+
+    const anonymous = await api.inject({
+      method: "GET",
+      url: "/api/rosters/2026-10/export.xlsx",
+    });
+    expect(anonymous.statusCode).toBe(401);
   });
 
   it("lets an employee read rosters but rejects roster writes", async () => {

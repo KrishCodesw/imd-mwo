@@ -21,3 +21,15 @@ export function canAccessPersonalLeave(
   if (user.role === "ADMIN") return Boolean(user.staff_id) && canWriteLeave;
   return true;
 }
+
+/**
+ * The duty sheet workspace at `/sheets` is administrative: it submits a roster
+ * month, generates the duty arrangement sheet and reads the audit history.
+ *
+ * Access is role-based, like the other screens, because a local database may
+ * not have seeded the sheet permissions yet. The API is still the authority and
+ * rejects any call the account is not permitted to make.
+ */
+export function canAccessDutySheets(user: AuthUser | null): boolean {
+  return user?.role === "ADMIN";
+}
