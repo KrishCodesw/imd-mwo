@@ -17,6 +17,7 @@ const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "month must use 
 const createLeaveSchema = z.object({
   staff_id: z.string().trim().min(1),
   date: isoDateSchema,
+  end_date: isoDateSchema.optional(),
   type: z.string().trim().min(1),
   remarks: z.string().trim().max(1000).optional(),
   source: z.string().trim().max(64).optional(),
@@ -244,6 +245,9 @@ export function registerLeaveRoutes(
       data: {
         staffId: body.data.staff_id,
         date: new Date(body.data.date + "T00:00:00.000Z"),
+        endDate: body.data.end_date
+          ? new Date(body.data.end_date + "T00:00:00.000Z")
+          : null,
         type: body.data.type,
         status: PrismaLeaveStatus.DRAFT,
         appliedBy: auth.user.id,
@@ -597,6 +601,7 @@ export function registerLeaveRoutes(
   });
 
   // GET /api/leave/blocks — approved leave blocks for Track C solver
+  // Multi-day leave requests are expanded into one block per date in range.
   app.get("/api/leave/blocks", {
     schema: {
       tags: ["Leave"],
@@ -617,12 +622,18 @@ export function registerLeaveRoutes(
     const [yearText, monthText] = query.data.month.split("-");
     const year = Number(yearText);
     const monthIndex = Number(monthText) - 1;
-    const start = new Date(Date.UTC(year, monthIndex, 1));
-    const end = new Date(Date.UTC(year, monthIndex + 1, 1));
+    const monthStart = new Date(Date.UTC(year, monthIndex, 1));
+    const monthEnd = new Date(Date.UTC(year, monthIndex + 1, 1));
 
+    // Find approved leave requests that overlap the month:
+    // start <= monthEnd AND (end_date IS NULL OR end_date >= monthStart)
     const filters: Prisma.LeaveRequestWhereInput = {
       status: PrismaLeaveStatus.APPROVED,
-      date: { gte: start, lt: end },
+      date: { lt: monthEnd },
+      OR: [
+        { endDate: null },
+        { endDate: { gte: monthStart } },
+      ],
     };
 
     // Non-admin staff can only see their own leave blocks
@@ -630,16 +641,53 @@ export function registerLeaveRoutes(
       filters.staffId = auth.user.staffId;
     }
 
-    const blocks = await prisma.leaveRequest.findMany({
+    const leaveRequests = await prisma.leaveRequest.findMany({
       where: filters,
+      orderBy: [{ date: "asc" }, { staffId: "asc" }],
     });
 
-    return { blocks: blocks.map((b) => ({
-      staff_id: b.staffId,
-      date: dateKey(b.date),
-      type: b.type,
-      vacated_duty: b.vacatedDuty,
-    })) };
+    const blocks: Array<{
+      staff_id: string;
+      date: string;
+      type: string;
+      vacated_duty: string | null;
+    }> = [];
+
+    for (const leave of leaveRequests) {
+      const startDate = new Date(Date.UTC(
+        leave.date.getUTCFullYear(),
+        leave.date.getUTCMonth(),
+        leave.date.getUTCDate(),
+      ));
+      const endDate = leave.endDate
+        ? new Date(Date.UTC(
+            leave.endDate.getUTCFullYear(),
+            leave.endDate.getUTCMonth(),
+            leave.endDate.getUTCDate(),
+          ))
+        : startDate;
+
+      // Clamp to the requested month
+      let blockDate = new Date(startDate);
+      if (blockDate < monthStart) blockDate = new Date(monthStart);
+      const lastDate = endDate < monthEnd ? endDate : new Date(monthEnd);
+
+      while (blockDate <= lastDate) {
+        blocks.push({
+          staff_id: leave.staffId,
+          date: dateKey(blockDate),
+          type: leave.type,
+          vacated_duty: leave.vacatedDuty,
+        });
+        blockDate = new Date(Date.UTC(
+          blockDate.getUTCFullYear(),
+          blockDate.getUTCMonth(),
+          blockDate.getUTCDate() + 1,
+        ));
+      }
+    }
+
+    return { blocks };
   });
 
   // GET /api/leave/balance — read-only leave balance (configurable, not auto-calculated)
@@ -717,6 +765,7 @@ function toLeaveResponse(row: LeaveRequestRow) {
     id: row.id,
     staff_id: row.staffId,
     date: dateKey(row.date),
+    end_date: row.endDate ? dateKey(row.endDate) : null,
     type: row.type,
     status: statusMap[row.status] ?? row.status,
     vacated_duty: row.vacatedDuty,
