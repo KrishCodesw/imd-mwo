@@ -1,0 +1,13 @@
+[
+  {
+    "id": "attendance-example-1",
+    "staff_id": "aarti-thakur",
+    "date": "2026-10-29",
+    "status": "present",
+    "status_label": "Present",
+    "remark": null,
+    "recorded_by": "user-admin",
+    "recorded_at": "2026-10-29T08:00:00.000Z",
+    "updated_at": "2026-10-29T08:00:00.000Z"
+  }
+]

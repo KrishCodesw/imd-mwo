@@ -416,17 +416,17 @@ Do not treat roster submission as approval of a leave request. The confirmed adm
 
 | ID | Status | Rule or observation | Authority / evidence | Implementation |
 |---|---|---|---|---|
-| ATT-001 | `OBSERVED` | The team plan includes an attendance page. It describes a Present state or a leave type selected from a list. | Team plan, Phase 2. | `NOT IMPLEMENTED` |
-| ATT-002 | `OBSERVED` | The draft attendance contract uses `present`, `leave` and `absent`. | `docs/contracts/attendance.schema.json`. | `NOT IMPLEMENTED` |
-| ATT-003 | `PROPOSED` | Keep attendance separate from roster assignment. | Data model safeguard. | `NOT IMPLEMENTED` |
-| ATT-004 | `PROPOSED` | Record attendance against a staff member, date and assigned duty. | Data model proposal. | `NOT IMPLEMENTED` |
-| ATT-005 | `PROPOSED` | Include a `NOT_RECORDED` state in the application model. | Data completeness proposal. | `NOT IMPLEMENTED` |
-| ATT-006 | `PROPOSED` | Record who enters or corrects attendance and when. | Audit proposal. | `NOT IMPLEMENTED` |
-| ATT-007 | `PROPOSED` | Do not convert an absence into leave without an approved leave record. | Data integrity safeguard. | `NOT IMPLEMENTED` |
+| ATT-001 | `OBSERVED` | The team plan includes an attendance page. It describes a Present state or a leave type selected from a list. | Team plan, Phase 2. | `PARTIAL` (integrated into the roster, not a separate page) |
+| ATT-002 | `OBSERVED` | The draft attendance contract uses `present`, `leave` and `absent`. | `docs/contracts/v1/attendance.schema.json`. | `IMPLEMENTED` (configurable status catalog) |
+| ATT-003 | `PROPOSED` | Keep attendance separate from roster assignment. | Data model safeguard. | `IMPLEMENTED` |
+| ATT-004 | `PROPOSED` | Record attendance against a staff member, date and assigned duty. | Data model proposal. | `IMPLEMENTED` |
+| ATT-005 | `PROPOSED` | Include a `NOT_RECORDED` state in the application model. | Data completeness proposal. | `IMPLEMENTED` (virtual state) |
+| ATT-006 | `PROPOSED` | Record who enters or corrects attendance and when. | Audit proposal. | `IMPLEMENTED` |
+| ATT-007 | `PROPOSED` | Do not convert an absence into leave without an approved leave record. | Data integrity safeguard. | `IMPLEMENTED` |
 | ATT-008 | `PROPOSED` | Send an absence that affects staffing to admin review. | Safe workflow proposal. | `NOT IMPLEMENTED` |
-| ATT-009 | `UNRESOLVED` | MWO has not confirmed who records attendance or when it is recorded. | Admin question D6. | `NOT IMPLEMENTED` |
+| ATT-009 | `UNRESOLVED` | MWO has not confirmed who records attendance or when it is recorded. | Admin question D6. | `PARTIAL` (admin-only write is an assumption, decision 0005) |
 | ATT-010 | `UNRESOLVED` | MWO has not confirmed partial attendance, late arrival or the meaning of `CH`. | Admin questions D1 and D6. | `NOT IMPLEMENTED` |
-| ATT-011 | `PROPOSED` | Use `ON_APPROVED_LEAVE` as a distinct attendance state if the attendance feature is implemented. Do not treat it as proof of attendance or as a substitute for a leave approval record. | Attendance model proposal from the provisional rules baseline. | `NOT IMPLEMENTED` |
+| ATT-011 | `PROPOSED` | Use `ON_APPROVED_LEAVE` as a distinct attendance state if the attendance feature is implemented. Do not treat it as proof of attendance or as a substitute for a leave approval record. | Attendance model proposal from the provisional rules baseline. | `PARTIAL` (approved leave shown separately; no attendance state) |
 
 ---
 
@@ -627,7 +627,7 @@ Keep production generation and automatic cover disabled until MWO confirms the r
 |---|---|---|---|---|
 | DATA-001 | `OBSERVED` | The current database has staff, roster entries, roles, permissions, users and auth sessions. | `services/api/prisma/schema.prisma`. | `IMPLEMENTED` |
 | DATA-002 | `OBSERVED` | The current roster entry stores staff, date, location, duty and source. | Prisma schema. | `IMPLEMENTED` |
-| DATA-003 | `OBSERVED` | The current database does not include batch, cycle, attendance, ledger or audit models. It does now include the leave model. | Prisma schema. | `PARTIAL` |
+| DATA-003 | `OBSERVED` | The current database does not include batch, cycle, ledger or full history models. It now includes leave and attendance models. | Prisma schema. | `PARTIAL` |
 | DATA-004 | `PROPOSED` | Record the actor, time, action, target, before value, after value and reason for each approved change. | Audit proposal. | `PARTIAL` |
 | DATA-005 | `PROPOSED` | Keep historical roster versions. Do not overwrite the only copy of an approved roster. | History proposal. | `NOT IMPLEMENTED` |
 | DATA-006 | `PROPOSED` | Keep rules configuration versions and their effective dates. | Versioning proposal. | `NOT IMPLEMENTED` |
@@ -704,7 +704,7 @@ npm run test:solver
 |---|---|---|
 | Roster | Monthly roster entries and source. | Does not store full approval history or roster version. |
 | Leave | Staff, date, type, status and vacated duty. | Does not define request history, date ranges or partial-day leave. |
-| Attendance | Date, staff and `present`, `leave` or `absent`. | Does not define `NOT_RECORDED` or correction history. |
+| Attendance | Date, staff, configured status, label, remark and record/update actor and time. | `NOT_RECORDED` is virtual. Partial attendance, late arrival and `CH` are `UNRESOLVED` (`ATT-010`). |
 | Solver input | Staffing configuration, staff, roster, leave and optional ledger. | Does not define a full eligibility matrix, duty times or rules version. |
 | Solver output | Proposals and unfilled slots. | Does not include all hard-check results, unresolved checks or source versions. |
 | Duty-arrangement sheet | Sheet date, duty date, location, staff, designation, duty, leave, remark and event kind. | Uses fixed sample designation and duty enums. It does not prove MWO policy. |
@@ -728,7 +728,7 @@ This section separates the current repository from the planned product.
 | Submit | Submit sends individual API calls and refreshes the roster. | `OBSERVED` |
 | Duty validation | API checks basic shape, date and staff. It does not check duty meaning or MWO rules. | `OBSERVED` |
 | Leave | Leave data model, balances and approval API exist. The leave form and calendar are not built. | `PARTIAL` |
-| Attendance | Draft contract only; no attendance feature. | `NOT IMPLEMENTED` |
+| Attendance | Attendance model, configurable status catalog, monthly read and admin-only write API, roster badges. | `PARTIAL` |
 | Batch and cycle | No batch or cycle model in the current database. | `NOT IMPLEMENTED` |
 | Solver | Technical proof of concept only. | `PARTIAL` |
 | Cover workflow | No end-to-end proposal and approval feature. | `NOT IMPLEMENTED` |

@@ -1166,3 +1166,18 @@
     animation: none;
   }
 }
+
+.entryAttendance {
+  padding: 0 14px 10px;
+  margin-top: -4px;
+}
+
+.attendanceNotice {
+  margin: 10px 14px 0;
+  padding: 8px 10px;
+  border: 1px solid #c98a2e;
+  border-radius: 10px;
+  background: #fdf3df;
+  color: #6d4608;
+  font-size: 12px;
+}

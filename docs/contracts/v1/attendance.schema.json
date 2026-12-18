@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imd-mwo.local/contracts/v1/attendance.schema.json",
+  "title": "AttendanceRecord (v1)",
+  "description": "Recorded attendance per staff member and date. Status codes come from the configurable attendance_statuses catalog. A day with no record is NOT_RECORDED in the application and is never returned as present. Approved leave is read separately from leave blocks and is not derived from attendance. v1 supersedes v0 by adding record identity, status label, remark and actor/time fields and by allowing configured status codes.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "staff_id",
+      "date",
+      "status",
+      "status_label",
+      "recorded_by",
+      "recorded_at",
+      "updated_at"
+    ],
+    "properties": {
+      "id": {"type": "string", "minLength": 1},
+      "staff_id": {"type": "string", "minLength": 1},
+      "date": {"type": "string", "format": "date"},
+      "status": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Code from the configured attendance status catalog, for example present, absent or leave."
+      },
+      "status_label": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Display label for the status code at read time."
+      },
+      "remark": {"type": ["string", "null"]},
+      "recorded_by": {"type": "string", "minLength": 1},
+      "recorded_at": {"type": "string", "format": "date-time"},
+      "updated_at": {"type": "string", "format": "date-time"}
+    }
+  }
+}

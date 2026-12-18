@@ -45,9 +45,10 @@ The frontend uses the API auth contract in `docs/contracts/auth.schema.json`.
   `GET /api/auth/sessions`, can revoke another session and can call
   `POST /api/auth/logout-all`.
 - **Roles:** admins get the staged roster edit flow, every leave record in the
-  calendar, and approve/reject. Employees get read-only roster access, their own
-  leave history, and can create and cancel their own requests. The UI checks
-  `roster:write`, `leave:write` and `leave:approve`; the API remains the
+  calendar, approve/reject, and can record attendance. Employees get read-only
+  roster access, their own leave history, can create and cancel their own
+  requests, and read attendance badges. The UI checks `roster:write`,
+  `leave:write`, `leave:approve` and `attendance:write`; the API remains the
   authority.
 
 ## Data source
@@ -120,11 +121,30 @@ request. The following are intentionally not implemented yet:
   filters by type and status only.
 - **Rejection reason:** `POST /api/leave/:id/reject` accepts no reason body, so
   the UI does not collect one.
-- **Attendance:** there is no attendance model, route or permission in the API,
-  so no attendance controls or badges are rendered. The draft
-  `docs/contracts/attendance.schema.json` is not an implemented API.
 - **Designation:** the leave response includes the staff name but no
   designation, so the detail view omits it.
+
+## Attendance in the roster
+
+Attendance is read from `GET /api/attendance?month=YYYY-MM` and shown as a compact
+badge under the duty code on the monthly grid, date-wise board and mobile agenda.
+Duty codes and approved-leave markers are never replaced or hidden.
+
+- **Not recorded is not a badge:** a day with no record shows nothing; the UI never
+  invents "Present".
+- **Configurable statuses:** labels come from `GET /api/attendance/statuses`. The
+  seeded defaults are Present, Absent and Leave.
+- **Admin recording:** users with `attendance:write` can open the attendance
+  badge (or the `+ Attendance` control) to record, correct or clear attendance.
+  Saves call `PUT /api/attendance` and `DELETE /api/attendance/:staffId/:date`
+  immediately and do not use the roster draft flow.
+- **Unavailable is visible:** if attendance fails to load, the roster shows
+  "Attendance unavailable". If statuses fail to load, admin recording is disabled
+  with a notice.
+- **Separate from leave and sheets:** approved leave keeps its own marker, and
+  attendance is not part of duty sheets or the Excel export.
+
+See `docs/decisions/0005-attendance.md` and `docs/contracts/v1/attendance.schema.json`.
 
 ## Local development
 

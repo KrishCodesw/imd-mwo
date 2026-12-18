@@ -12,6 +12,7 @@ import { loadConfig, type AppConfig } from "./config.js";
 import { AppError, errorBody } from "./http/errors.js";
 import { registerRosterRoutes } from "./roster.js";
 import { registerLeaveRoutes } from "./leave.js";
+import { registerAttendanceRoutes } from "./attendance.js";
 import { registerSheetRoutes } from "./sheets.js";
 
 export type AppOptions = {
@@ -83,7 +84,7 @@ export function buildApp(options: AppOptions = {}) {
       }
       callback(null, config.corsOrigins.includes(origin));
     },
-    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "PUT", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
     credentials: true,
     maxAge: 86_400,
@@ -180,6 +181,7 @@ export function buildApp(options: AppOptions = {}) {
     registerAuthRoutes(api, authService, authGuards);
     registerRosterRoutes(api, prisma, authGuards);
     registerLeaveRoutes(api, prisma, authGuards);
+    registerAttendanceRoutes(api, prisma, authGuards);
     registerSheetRoutes(api, prisma, authGuards);
   });
 

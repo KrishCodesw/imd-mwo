@@ -80,10 +80,16 @@ treating any displayed value as policy.
   Pending leave is excluded from the roster overlay.
 - A leave response includes `staff_name` but not designation, so the leave detail
   view omits designation until the API provides it.
-- Attendance is not implemented. The current API has no attendance model, routes
-  or permissions, and `docs/contracts/attendance.schema.json` is a draft. The web
-  app therefore renders no attendance controls or badges instead of inventing
-  values such as "Present".
+- Attendance statuses come from `GET /api/attendance/statuses` and are rendered by
+  label. A missing attendance record is `NOT_RECORDED`: no badge is shown and it is
+  never converted to "Present". Duty codes are never replaced or hidden, and
+  approved leave stays a separate marker.
+- Attendance is fetched per month with `GET /api/attendance?month=YYYY-MM`. A failed
+  fetch shows "Attendance unavailable" instead of an empty badge layer. A failed
+  status catalog fetch disables admin recording and shows a notice.
+- Attendance edits are immediate and admin-only (`attendance:write`). They are
+  independent of the roster draft/undo flow and never change roster entries.
+- Attendance is not shown on duty sheets or in the Excel export (decision 0004).
 - The admin staff filter for the leave calendar is not implemented because there
   is no `GET /api/staff` list endpoint. The calendar filters by leave type and
   status only.
@@ -112,6 +118,33 @@ The four validation rules in `solver/src/validation.ts` are treated as confirmed
 No thresholds are hard-coded: minimum staffing numbers, rest hours, and eligibility matrices come from `ValidationConfig` passed to `validateRoster`. Rules that need configuration but have none return `STAFFING_RULE_NOT_CONFIGURED`, `NOT_EVALUATED`, or `NEEDS_ADMIN_REVIEW` instead of failing, per CORE-006, STAFFING-005 and REST-004 in `docs/rules.md`.
 
 These are implementation assumptions, not confirmed MWO policy. Check `docs/rules.md` before using any value in live roster validation.
+
+## Attendance assumptions
+
+Used in `services/api/src/attendance.ts` and `apps/web/src/lib/attendance`. None of
+these is a confirmed MWO rule or policy. See `docs/rules.md` section 11, open
+questions D1 and D6, and [decision 0005](decisions/0005-attendance.md).
+
+- The `attendance_statuses` table is the status catalog. `present`, `absent` and
+  `leave` are seeded as `is_sample = true` and can be relabelled, reordered,
+  deactivated or extended by an admin with `attendance:manage`. No attendance
+  records are seeded.
+- `NOT_RECORDED` is virtual: it is the absence of a row in `attendance_records` and
+  is never stored or returned.
+- One record per staff member and date (`@@unique([staffId, date])`). The roster
+  shows that record under every duty entry for the same staff member and date while
+  `DUTY-009` is unresolved.
+- Administrators write attendance (`attendance:write`); employees are read-only
+  (`attendance:read`). This is an engineering default until MWO answers `ATT-009`.
+- Recording, correcting and clearing write audit rows (`ATTENDANCE_RECORDED`,
+  `ATTENDANCE_UPDATED`, `ATTENDANCE_CLEARED`) with target type
+  `attendance_record`.
+- Attendance is separate from approved leave and from roster entries. It does not
+  appear in duty sheets or the Excel export.
+- `DELETE /api/attendance/:staffId/:date` is idempotent and returns `204` even when
+  no record exists, without writing an audit row.
+- `docs/contracts/v1/attendance.schema.json` is the breaking v1 contract for the
+  record shape; it still needs approval from all three tracks.
 
 ## Leave data model assumptions
 

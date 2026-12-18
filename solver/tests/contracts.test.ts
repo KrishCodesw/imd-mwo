@@ -1,5 +1,5 @@
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
@@ -116,5 +116,30 @@ describe("contract schemas", () => {
     const invalid = { ...(readJson(join(examplesDir, "solver-input.json")) as object), extra: true };
     validate("solver-input", readJson(join(examplesDir, "solver-input.json")));
     expect(solverInputSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it("v1 contract schemas compile and validate their examples", () => {
+    const v1Dir = join(contractsDir, "v1");
+    const v1ExamplesDir = join(v1Dir, "examples");
+    const ajv = new Ajv2020({ allErrors: true, strict: true });
+    ajv.addFormat("date", /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
+    ajv.addFormat(
+      "date-time",
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/,
+    );
+
+    const schemaFiles = readdirSync(v1Dir).filter((file) => file.endsWith(".schema.json"));
+    expect(schemaFiles.length).toBeGreaterThan(0);
+
+    for (const file of schemaFiles) {
+      const schema = readJson(join(v1Dir, file)) as Record<string, unknown>;
+      expect(schema.$id, `${file} needs a v1 $id`).toMatch(/\/contracts\/v1\//);
+      expect(schema.title, `${file} needs a title`).toBeTruthy();
+      const validateV1 = ajv.compile(schema);
+      const examplePath = join(v1ExamplesDir, file.replace(".schema.json", ".json"));
+      if (!existsSync(examplePath)) continue;
+      const ok = validateV1(readJson(examplePath));
+      expect(ok, `${file}: ${JSON.stringify(validateV1.errors)}`).toBe(true);
+    }
   });
 });

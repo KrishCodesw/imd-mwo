@@ -5,15 +5,33 @@ import {
   getApprovedLeaveFor,
   type LeaveOverlay,
 } from "@/lib/roster/leave-overlay";
+import {
+  getAttendanceFor,
+  type AttendanceOverlay,
+} from "@/lib/roster/attendance-overlay";
+import type {
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
+import { AttendanceHoverChips } from "@/components/roster/attendance/attendance-hover-chips";
 import { MobileDutyBadge } from "./mobile-duty-badge";
 import styles from "./mobile-roster.module.css";
 
 type MobileDayAgendaProps = {
+  date: string;
+  dateLabel: string;
   groups: MobileDayGroup[];
   onlyMe: boolean;
   canWrite: boolean;
   editMode: boolean;
   leaveOverlay?: LeaveOverlay;
+  attendanceOverlay?: AttendanceOverlay;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  onSaveAttendance: SaveAttendanceHandler;
+  onClearAttendance: ClearAttendanceHandler;
+  onOpenAttendancePanel?: (date: string, dateLabel: string) => void;
   onOpenEntry: (entry: MobileDayEntry) => void;
   onOpenAdd: (location: string) => void;
   onRemoveDraft: (identity: string) => void;
@@ -27,11 +45,19 @@ function stateLabel(entry: MobileDayEntry): string | null {
 }
 
 export function MobileDayAgenda({
+  date,
+  dateLabel,
   groups,
   onlyMe,
   canWrite,
   editMode,
   leaveOverlay,
+  attendanceOverlay,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  onSaveAttendance,
+  onClearAttendance,
+  onOpenAttendancePanel,
   onOpenEntry,
   onOpenAdd,
   onRemoveDraft,
@@ -61,6 +87,17 @@ export function MobileDayAgenda({
 
   return (
     <div className={styles.agenda}>
+      {canWriteAttendance && onOpenAttendancePanel ? (
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() =>
+            onOpenAttendancePanel(date, dateLabel)
+          }
+        >
+          Record attendance for {dateLabel}
+        </button>
+      ) : null}
       {visibleGroups.map((group) => (
         <section
           className={styles.group}
@@ -90,6 +127,11 @@ export function MobileDayAgenda({
               const label = stateLabel(entry);
               const approvedLeave = getApprovedLeaveFor(
                 leaveOverlay,
+                entry.staffId,
+                entry.date,
+              );
+              const attendanceRecord = getAttendanceFor(
+                attendanceOverlay,
                 entry.staffId,
                 entry.date,
               );
@@ -150,6 +192,19 @@ export function MobileDayAgenda({
                       </span>
                     </span>
                   </button>
+
+                  <div className={styles.entryAttendance}>
+                    <AttendanceHoverChips
+                      staffId={entry.staffId}
+                      staffName={entry.name}
+                      date={entry.date}
+                      record={attendanceRecord}
+                      statuses={attendanceStatuses}
+                      canWrite={canWriteAttendance}
+                      onSave={onSaveAttendance}
+                      onClear={onClearAttendance}
+                    />
+                  </div>
 
                   {pending ? (
                     <button
