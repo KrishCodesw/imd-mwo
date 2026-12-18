@@ -84,7 +84,7 @@ export function buildApp(options: AppOptions = {}) {
       }
       callback(null, config.corsOrigins.includes(origin));
     },
-    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "PUT", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
     credentials: true,
     maxAge: 86_400,
