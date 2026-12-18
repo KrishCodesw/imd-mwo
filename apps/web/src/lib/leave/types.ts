@@ -2,8 +2,7 @@
  * Leave API types for the MWO Fastify API.
  *
  * The backend returns lowercase status values even though the database stores
- * uppercase enum values. Ranges (`end_date`) are not part of the current
- * contract, so a leave request covers one date only.
+ * uppercase enum values. A leave request may span multiple dates via `end_date`.
  */
 
 export const LEAVE_STATUSES = [
@@ -44,6 +43,7 @@ export type LeaveRequest = {
   staff_id: string;
   staff_name: string;
   date: string;
+  end_date: string | null;
   type: string;
   status: LeaveStatus;
   vacated_duty: string | null;
@@ -71,6 +71,7 @@ export type LeaveBlock = {
 export type CreateLeaveRequestBody = {
   staff_id: string;
   date: string;
+  end_date?: string;
   type: string;
   remarks?: string;
   source?: string;

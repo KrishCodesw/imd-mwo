@@ -18,6 +18,7 @@ function leave(overrides: Partial<LeaveRequest>): LeaveRequest {
     staff_id: "staff-1",
     staff_name: "Aarti Thakur",
     date: "2026-12-14",
+    end_date: null,
     type: "Casual Leave",
     status: "approved",
     vacated_duty: null,

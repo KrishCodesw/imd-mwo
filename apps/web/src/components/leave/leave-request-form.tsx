@@ -19,6 +19,7 @@ type LeaveRequestFormProps = {
 type FieldErrors = {
   type?: string;
   start?: string;
+  end?: string;
   reason?: string;
 };
 
@@ -44,6 +45,7 @@ export function LeaveRequestForm({
 
   const [type, setType] = useState("");
   const [startDate, setStartDate] = useState(() => getTodayIso());
+  const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -58,6 +60,9 @@ export function LeaveRequestForm({
     if (!startDate || !parseIsoDate(startDate)) {
       errors.start = "Choose a valid start date.";
     }
+    if (endDate && (!parseIsoDate(endDate) || endDate < startDate)) {
+      errors.end = "End date must be on or after the start date.";
+    }
     if (!reason.trim()) {
       errors.reason = "A reason is required.";
     } else if (reason.trim().length > MAX_REASON_LENGTH) {
@@ -69,6 +74,7 @@ export function LeaveRequestForm({
   function resetForm() {
     setType("");
     setStartDate(getTodayIso());
+    setEndDate("");
     setReason("");
     setFieldErrors({});
     setSubmitError(null);
@@ -90,6 +96,7 @@ export function LeaveRequestForm({
       const created = await createLeaveRequest({
         staff_id: staffId,
         date: startDate,
+        end_date: endDate || undefined,
         type,
         remarks: reason.trim(),
       });
@@ -190,15 +197,32 @@ export function LeaveRequestForm({
         </div>
 
         <div className={styles.field}>
-          <label htmlFor={endId}>End date</label>
-          <input id={endId} type="date" value={startDate} disabled readOnly />
+          <label htmlFor={endId}>
+            End date
+          </label>
+          <input
+            id={endId}
+            type="date"
+            value={endDate}
+            disabled={disabled}
+            onChange={(event) => {
+              setEndDate(event.target.value);
+              setFieldErrors((current) => ({ ...current, end: undefined }));
+            }}
+            aria-invalid={Boolean(fieldErrors.end)}
+            aria-describedby={fieldErrors.end ? `${endId}-error` : undefined}
+          />
+          {fieldErrors.end ? (
+            <p className={styles.fieldError} id={`${endId}-error`}>
+              {fieldErrors.end}
+            </p>
+          ) : null}
         </div>
       </div>
 
       <p className={styles.formNote}>
-        The current leave API records one date per request, so the end date is
-        fixed to the start date. Multi-day leave is blocked until the API adds
-        an end date.
+        Selecting an end date creates a multi-day leave request covering every
+        date from start to end date inclusive.
       </p>
 
       <div className={styles.field}>
