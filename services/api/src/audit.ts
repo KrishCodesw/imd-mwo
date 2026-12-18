@@ -14,7 +14,12 @@ import type { AuthUser } from "./auth/types.js";
 
 export type AuditClient = Prisma.TransactionClient | PrismaClient;
 
-export type AuditTargetType = "roster_entry" | "roster_month" | "generated_sheet" | "leave_request";
+export type AuditTargetType =
+  | "roster_entry"
+  | "roster_month"
+  | "generated_sheet"
+  | "leave_request"
+  | "attendance_record";
 
 /** Contract spelling of each stored enum value. */
 export const AUDIT_ACTION_LABELS: Record<$Enums.AuditAction, string> = {
@@ -23,6 +28,9 @@ export const AUDIT_ACTION_LABELS: Record<$Enums.AuditAction, string> = {
   ROSTER_ENTRY_DELETED: "roster_entry_deleted",
   ROSTER_SUBMITTED: "roster_submitted",
   SHEET_GENERATED: "sheet_generated",
+  ATTENDANCE_RECORDED: "attendance_recorded",
+  ATTENDANCE_UPDATED: "attendance_updated",
+  ATTENDANCE_CLEARED: "attendance_cleared",
 };
 
 export type AuditEventInput = {

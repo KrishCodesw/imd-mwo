@@ -12,10 +12,16 @@ Tracks A, B and C before they are treated as stable.
 | Audit event | A to B and C | `audit-event.schema.json` | `examples/audit-event.json` |
 | Roster view | A to B and C | `roster.schema.json` | `examples/roster.json` |
 | Leave record | A to B and C | `leave.schema.json` | `examples/leave.json` |
-| Attendance record | A to B | `attendance.schema.json` | `examples/attendance.json` |
+| Attendance record (v0, still a draft) | A to B | `attendance.schema.json` | `examples/attendance.json` |
+| Attendance record (v1, breaking) | A to B | `v1/attendance.schema.json` | `v1/examples/attendance.json` |
 | Solver input | A to C | `solver-input.schema.json` | `examples/solver-input.json` |
 | Solver output | C to B | `solver-output.schema.json` | `examples/solver-output.json` |
 | Validation result | A to B and C | `validation.schema.json` | `examples/validation.json` |
+
+The attendance v1 contract supersedes v0 with record identity, status labels,
+remarks and actor/time fields, and configurable status codes. v0 stays in place
+until all three tracks have moved; see
+[decision 0005](../decisions/0005-attendance.md).
 
 ## Versioning
 

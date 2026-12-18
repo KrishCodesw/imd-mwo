@@ -59,7 +59,7 @@ const generateSchema = z.object({
 }).strict();
 const auditQuerySchema = z.object({
   month: monthSchema.optional(),
-  target_type: z.enum(["roster_entry", "roster_month", "generated_sheet", "leave_request"]).optional(),
+  target_type: z.enum(["roster_entry", "roster_month", "generated_sheet", "leave_request", "attendance_record"]).optional(),
   target_id: z.string().min(1).optional(),
   include_leave: z.enum(["true", "false"]).optional(),
   limit: z.coerce.number().int().min(1).max(500).optional(),
