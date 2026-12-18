@@ -75,3 +75,17 @@ export type CreateLeaveRequestBody = {
   remarks?: string;
   source?: string;
 };
+
+/** One leave balance entry from GET /api/leave/balance. */
+export type LeaveBalance = {
+  leave_type: string;
+  year: number;
+  balance: number;
+};
+
+/** Response body from GET /api/leave/balance. */
+export type LeaveBalanceResponse = {
+  staff_id: string;
+  staff_name: string;
+  balances: LeaveBalance[];
+};

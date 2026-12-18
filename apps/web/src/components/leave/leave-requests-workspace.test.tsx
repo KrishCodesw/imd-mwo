@@ -14,6 +14,7 @@ const authState = vi.hoisted(() => ({
 const leaveApi = vi.hoisted(() => ({
   fetchLeaveTypes: vi.fn(),
   fetchLeaveRequests: vi.fn(),
+  fetchLeaveBalance: vi.fn().mockResolvedValue({ balances: [] }),
   createLeaveRequest: vi.fn(),
   submitLeaveRequest: vi.fn(),
   cancelLeaveRequest: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("@/lib/auth/provider", () => ({
 vi.mock("@/lib/leave/api", () => ({
   fetchLeaveTypes: leaveApi.fetchLeaveTypes,
   fetchLeaveRequests: leaveApi.fetchLeaveRequests,
+  fetchLeaveBalance: leaveApi.fetchLeaveBalance,
   createLeaveRequest: leaveApi.createLeaveRequest,
   submitLeaveRequest: leaveApi.submitLeaveRequest,
   cancelLeaveRequest: leaveApi.cancelLeaveRequest,
