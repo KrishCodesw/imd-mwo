@@ -3,6 +3,7 @@
 import { apiRequestWithAuth } from "@/lib/api/client";
 import type {
   CreateLeaveRequestBody,
+  LeaveBalanceResponse,
   LeaveBlock,
   LeaveRequest,
   LeaveType,
@@ -157,4 +158,21 @@ export async function fetchLeaveBlocks(
     { signal },
   );
   return body.blocks;
+}
+
+/** Fetch read-only leave balances for a staff member. */
+export async function fetchLeaveBalance(
+  options: { staffId?: string; year?: number; leaveType?: string } = {},
+  signal?: AbortSignal,
+): Promise<LeaveBalanceResponse> {
+  const params = new URLSearchParams();
+  if (options.staffId) params.set("staffId", options.staffId);
+  if (options.year !== undefined) params.set("year", String(options.year));
+  if (options.leaveType) params.set("leaveType", options.leaveType);
+  const query = params.toString() ? `?${params.toString()}` : "";
+  const body = await apiRequestWithAuth<LeaveBalanceResponse>(
+    `/api/leave/balance${query}`,
+    { signal },
+  );
+  return body;
 }
