@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import type { CalendarDay } from "@/lib/roster/calendar";
 import type {
   MonthlyRosterView,
@@ -36,6 +37,7 @@ type MonthlyRosterGridProps = {
   canWriteAttendance?: boolean;
   onSaveAttendance: SaveAttendanceHandler;
   onClearAttendance: ClearAttendanceHandler;
+  onOpenAttendancePanel?: (date: string, dateLabel: string) => void;
   onStageCreate: (
     staffId: string,
     date: string,
@@ -72,11 +74,23 @@ export function MonthlyRosterGrid({
   canWriteAttendance = false,
   onSaveAttendance,
   onClearAttendance,
+  onOpenAttendancePanel,
   onStageCreate,
   onStageUpdate,
   onStageDelete,
   onStageRemoveDraft,
 }: MonthlyRosterGridProps) {
+  // Dates that have at least one attendance record — used for indicator dots
+  // on the column headers so admins can see at a glance which dates are marked.
+  const datesWithAttendance = useMemo(() => {
+    const dates = new Set<string>();
+    if (!attendanceOverlay) return dates;
+    for (const byDate of attendanceOverlay.values()) {
+      for (const date of byDate.keys()) dates.add(date);
+    }
+    return dates;
+  }, [attendanceOverlay]);
+
   if (staff.length === 0) {
     return (
       <p className="empty-state">
@@ -84,6 +98,8 @@ export function MonthlyRosterGrid({
       </p>
     );
   }
+
+  const canOpenPanel = canWriteAttendance && Boolean(onOpenAttendancePanel);
 
   return (
     <div className="roster-grid-wrap">
@@ -102,17 +118,43 @@ export function MonthlyRosterGrid({
               <th className="official-column" scope="col">
                 Staff
               </th>
-              {days.map((day) => (
-                <th
-                  className={day.isWeekend ? "date-column is-weekend" : "date-column"}
-                  key={day.date}
-                  scope="col"
-                  title={`${day.weekday}, ${day.day} ${monthLabel}`}
-                >
-                  <span className="date-number">{day.day}</span>
-                  <span className="date-weekday">{day.weekday}</span>
-                </th>
-              ))}
+              {days.map((day) => {
+                const hasAttendance = datesWithAttendance.has(day.date);
+                return (
+                  <th
+                    className={day.isWeekend ? "date-column is-weekend" : "date-column"}
+                    key={day.date}
+                    scope="col"
+                    title={`${day.weekday}, ${day.day} ${monthLabel}`}
+                  >
+                    <button
+                      type="button"
+                      className="date-header-button"
+                      aria-label={
+                        `${day.weekday}, ${day.day} ${monthLabel}${
+                          canOpenPanel
+                            ? " — click to record attendance for this date"
+                            : ""
+                        }`
+                      }
+                      disabled={!canOpenPanel}
+                      onClick={() =>
+                        canOpenPanel &&
+                        onOpenAttendancePanel!(
+                          day.date,
+                          `${day.day} ${monthLabel}`,
+                        )
+                      }
+                    >
+                      <span className="date-number">{day.day}</span>
+                      <span className="date-weekday">{day.weekday}</span>
+                      {hasAttendance ? (
+                        <span className="attendance-dot attendance-dot--recorded" aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

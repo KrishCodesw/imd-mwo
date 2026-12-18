@@ -98,6 +98,7 @@ type MobileRosterProps = {
   /** Downloads the month as an Excel workbook that mirrors the grid. */
   onExport: () => void | Promise<void>;
   exportStatus: "idle" | "exporting";
+  onOpenAttendancePanel?: (date: string, dateLabel: string) => void;
 };
 
 const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
@@ -138,6 +139,7 @@ export function MobileRoster({
   attendanceNotice,
   onSaveAttendance,
   onClearAttendance,
+  onOpenAttendancePanel,
   editMode,
   draftActions,
   draftCount,
@@ -623,6 +625,8 @@ export function MobileRoster({
           </div>
 
           <MobileDayAgenda
+            date={selectedDate}
+            dateLabel={formatLongDate(selectedDate)}
             groups={groups}
             onlyMe={onlyMe}
             canWrite={canWriteRoster}
@@ -633,6 +637,7 @@ export function MobileRoster({
             canWriteAttendance={canWriteAttendance}
             onSaveAttendance={onSaveAttendance}
             onClearAttendance={onClearAttendance}
+            onOpenAttendancePanel={onOpenAttendancePanel}
             onOpenEntry={handleOpenEntry}
             onOpenAdd={handleOpenAdd}
             onRemoveDraft={onRemoveDraft}

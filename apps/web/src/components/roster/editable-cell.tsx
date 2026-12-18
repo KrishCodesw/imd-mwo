@@ -13,7 +13,7 @@ import type {
   ClearAttendanceHandler,
   SaveAttendanceHandler,
 } from "@/lib/attendance/types";
-import { AttendanceControl } from "@/components/roster/attendance/attendance-control";
+import { AttendanceHoverChips } from "@/components/roster/attendance/attendance-hover-chips";
 
 type EditableCellProps = {
   staffId: string;
@@ -158,16 +158,21 @@ export function EditableCell({
                 ) : null}
               </div>
               {onSaveAttendance && onClearAttendance ? (
-                <AttendanceControl
-                  staffId={staffId}
-                  staffName={staffName}
-                  date={date}
-                  record={attendanceRecord}
-                  statuses={attendanceStatuses}
-                  canWrite={canWriteAttendance}
-                  onSave={onSaveAttendance}
-                  onClear={onClearAttendance}
-                />
+                <div className="attendance-hover-wrap">
+                  <AttendanceHoverChips
+                    staffId={staffId}
+                    staffName={staffName}
+                    date={date}
+                    record={attendanceRecord}
+                    statuses={attendanceStatuses}
+                    canWrite={canWriteAttendance}
+                    onSave={onSaveAttendance}
+                    onClear={onClearAttendance}
+                  />
+                  {attendanceRecord ? (
+                    <span className="attendance-dot attendance-dot--recorded" aria-hidden="true" />
+                  ) : null}
+                </div>
               ) : null}
               {editMode ? (
                 <button

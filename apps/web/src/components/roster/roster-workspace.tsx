@@ -71,6 +71,7 @@ import { useAuth } from "@/lib/auth/provider";
 import { downloadRosterExport } from "@/lib/roster/export";
 import { useCompactViewport } from "@/lib/use-compact-viewport";
 import { MobileRoster } from "@/components/roster/mobile/mobile-roster";
+import { AttendanceDatePanel } from "@/components/roster/attendance/attendance-date-panel";
 
 type RosterWorkspaceProps = {
   initialDate: string;
@@ -118,6 +119,12 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const [attendanceStatusState, setAttendanceStatusState] = useState<
     "loading" | "ready" | "unavailable"
   >("loading");
+
+  // Attendance date panel (Option A — primary bulk marking).
+  const [attendancePanelDate, setAttendancePanelDate] = useState<{
+    date: string;
+    label: string;
+  } | null>(null);
 
   // Edit mode + draft state
   const [editMode, setEditMode] = useState(false);
@@ -332,6 +339,18 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     },
     [],
   );
+
+  // Open the date-centric attendance panel for bulk marking.
+  const handleOpenAttendancePanel = useCallback(
+    (date: string, label: string) => {
+      setAttendancePanelDate({ date, label });
+    },
+    [],
+  );
+
+  const handleCloseAttendancePanel = useCallback(() => {
+    setAttendancePanelDate(null);
+  }, []);
 
   const attendanceNotice =
     attendanceState === "unavailable"
@@ -698,6 +717,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         attendanceNotice={attendanceNotice}
         onSaveAttendance={handleSaveAttendance}
         onClearAttendance={handleClearAttendance}
+        onOpenAttendancePanel={handleOpenAttendancePanel}
         currentStaffId={user?.staff_id ?? null}
         currentStaffName={user?.name ?? null}
         editMode={effectiveEditMode}
@@ -940,6 +960,7 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               canWriteAttendance={canWriteAttendance}
               onSaveAttendance={handleSaveAttendance}
               onClearAttendance={handleClearAttendance}
+              onOpenAttendancePanel={handleOpenAttendancePanel}
               onStageCreate={handleStageCreate}
               onStageUpdate={handleStageUpdate}
               onStageDelete={handleStageDelete}
@@ -948,6 +969,20 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
           )}
         </div>
       </section>
+
+      {attendancePanelDate && (
+        <AttendanceDatePanel
+          date={attendancePanelDate.date}
+          dateLabel={attendancePanelDate.label}
+          view={view}
+          attendanceOverlay={attendanceOverlay}
+          attendanceStatuses={attendanceStatuses}
+          canWriteAttendance={canWriteAttendance}
+          onSaveAttendance={handleSaveAttendance}
+          onClearAttendance={handleClearAttendance}
+          onClose={handleCloseAttendancePanel}
+        />
+      )}
 
       <section
         className="workspace-section fade-section"

@@ -351,13 +351,13 @@ describe("RosterWorkspace attendance", () => {
     rosterApi.saveAttendance.mockResolvedValue(absentRecord);
     await renderWorkspace(true);
 
-    const recordButtons = await screen.findAllByRole("button", {
-      name: `Record attendance for Aarti Thakur on ${DATE}`,
-    });
-    await user.click(recordButtons[0]!);
-
-    await user.click(screen.getByRole("radio", { name: "Absent" }));
-    await user.click(screen.getByRole("button", { name: "Save attendance" }));
+    const cell = rosterCell();
+    // Hover chips are visible for admins; click the Absent pill directly.
+    await user.click(
+      within(cell).getByRole("button", {
+        name: `Record attendance for Aarti Thakur on ${DATE}: Absent`,
+      }),
+    );
 
     await waitFor(() => {
       expect(rosterApi.saveAttendance).toHaveBeenCalledWith({
@@ -379,17 +379,22 @@ describe("RosterWorkspace attendance", () => {
     rosterApi.clearAttendance.mockResolvedValue(undefined);
     await renderWorkspace(true);
 
-    const editButtons = await screen.findAllByRole("button", {
-      name: `Edit attendance for Aarti Thakur on ${DATE}: Present`,
-    });
-    await user.click(editButtons[0]!);
-    await user.click(screen.getByRole("button", { name: "Clear record" }));
+    const cell = rosterCell();
+    // Hover chips show the selected status pill with a ✕ clear button.
+    await user.click(
+      within(cell).getByRole("button", {
+        name: `Clear attendance for Aarti Thakur on ${DATE}`,
+      }),
+    );
 
     await waitFor(() => {
       expect(rosterApi.clearAttendance).toHaveBeenCalledWith("aarti-thakur", DATE);
     });
     await waitFor(() => {
-      expect(screen.queryByText("Present")).toBeNull();
+      // After clearing, no attendance pill should be selected in this cell.
+      expect(
+        rosterCell().querySelector(".attendance-hover-chip-button--selected"),
+      ).toBeNull();
     });
   });
 

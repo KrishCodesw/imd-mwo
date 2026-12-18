@@ -18,7 +18,7 @@ import type {
   ClearAttendanceHandler,
   SaveAttendanceHandler,
 } from "@/lib/attendance/types";
-import { AttendanceControl } from "@/components/roster/attendance/attendance-control";
+import { AttendanceHoverChips } from "@/components/roster/attendance/attendance-hover-chips";
 
 type DailyDutyBoardProps = {
   date: string;
@@ -185,7 +185,7 @@ export function DailyDutyBoard({
                             {staged ? " (staged)" : ""}
                           </span>
                         )}
-                        <AttendanceControl
+                        <AttendanceHoverChips
                           staffId={entry.staffId}
                           staffName={entry.name}
                           date={date}
