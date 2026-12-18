@@ -14,6 +14,11 @@ const rosterApi = vi.hoisted(() => ({
   createRosterEntry: vi.fn(),
   updateRosterEntry: vi.fn(),
   deleteRosterEntry: vi.fn(),
+  fetchLeaveBlocks: vi.fn(),
+  fetchAttendance: vi.fn(),
+  fetchAttendanceStatuses: vi.fn(),
+  saveAttendance: vi.fn(),
+  clearAttendance: vi.fn(),
 }));
 
 const exportApi = vi.hoisted(() => ({
@@ -33,6 +38,11 @@ vi.mock("@/lib/api/client", () => ({
   createRosterEntry: rosterApi.createRosterEntry,
   updateRosterEntry: rosterApi.updateRosterEntry,
   deleteRosterEntry: rosterApi.deleteRosterEntry,
+  fetchLeaveBlocks: rosterApi.fetchLeaveBlocks,
+  fetchAttendance: rosterApi.fetchAttendance,
+  fetchAttendanceStatuses: rosterApi.fetchAttendanceStatuses,
+  saveAttendance: rosterApi.saveAttendance,
+  clearAttendance: rosterApi.clearAttendance,
   createAbortController: () => new AbortController(),
   RosterApiError: class RosterApiError extends Error {
     code: string;
@@ -64,6 +74,24 @@ const MONTH = "2026-10";
 const DATE = "2026-10-30";
 const DRAFT_KEY = `roster:draft:${MONTH}`;
 
+const ATTENDANCE_STATUSES = [
+  { code: "present", label: "Present", active: true, sort_order: 1, is_sample: true },
+  { code: "absent", label: "Absent", active: true, sort_order: 2, is_sample: true },
+  { code: "leave", label: "Leave", active: true, sort_order: 3, is_sample: true },
+];
+
+const ATTENDANCE_RECORD = {
+  id: "attendance-1",
+  staff_id: "aarti-thakur",
+  date: DATE,
+  status: "present",
+  status_label: "Present",
+  remark: null,
+  recorded_by: "user-1",
+  recorded_at: "2026-10-30T08:00:00.000Z",
+  updated_at: "2026-10-30T08:00:00.000Z",
+};
+
 const roster: MonthlyRoster = {
   month: MONTH,
   days: [
@@ -93,8 +121,14 @@ function authValue(canWriteRoster: boolean): AuthContextValue {
       name: canWriteRoster ? "Admin User" : "Employee User",
       role: canWriteRoster ? "ADMIN" : "EMPLOYEE",
       permissions: canWriteRoster
-        ? ["roster:read", "roster:write"]
-        : ["roster:read", "staff:read:self"],
+        ? [
+            "roster:read",
+            "roster:write",
+            "attendance:read",
+            "attendance:write",
+            "attendance:manage",
+          ]
+        : ["roster:read", "staff:read:self", "attendance:read"],
       staff_id: canWriteRoster ? null : "aarti-thakur",
     },
     status: "authenticated",
@@ -143,6 +177,9 @@ describe("RosterWorkspace read-only access", () => {
   beforeEach(() => {
     localStorage.clear();
     rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([]);
+    rosterApi.fetchAttendance.mockResolvedValue([]);
+    rosterApi.fetchAttendanceStatuses.mockResolvedValue(ATTENDANCE_STATUSES);
   });
 
   afterEach(() => {
@@ -207,6 +244,9 @@ describe("RosterWorkspace admin access", () => {
   beforeEach(() => {
     localStorage.clear();
     rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([]);
+    rosterApi.fetchAttendance.mockResolvedValue([]);
+    rosterApi.fetchAttendanceStatuses.mockResolvedValue(ATTENDANCE_STATUSES);
     exportApi.downloadRosterExport.mockResolvedValue(`duty-roster-${MONTH}.xlsx`);
   });
 
@@ -258,5 +298,127 @@ describe("RosterWorkspace admin access", () => {
       screen.getByRole("button", { name: /remove staged addition/i }),
     ).toBeTruthy();
     expect(rosterApi.createRosterEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe("RosterWorkspace attendance", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    rosterApi.fetchMonthlyRoster.mockResolvedValue(roster);
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([]);
+    rosterApi.fetchAttendance.mockResolvedValue([]);
+    rosterApi.fetchAttendanceStatuses.mockResolvedValue(ATTENDANCE_STATUSES);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("shows a recorded badge to an employee without edit controls and keeps the duty code", async () => {
+    rosterApi.fetchAttendance.mockResolvedValue([ATTENDANCE_RECORD]);
+    await renderWorkspace(false);
+
+    const cell = rosterCell();
+    await waitFor(() => {
+      expect(within(cell).getByText("Present")).toBeTruthy();
+    });
+    expect(within(cell).getAllByText("M").length).toBeGreaterThan(0);
+    expect(within(cell).queryByRole("button", { name: /attendance/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /record attendance/i })).toBeNull();
+  });
+
+  it("renders no badge when no attendance is recorded and never invents Present", async () => {
+    await renderWorkspace(false);
+    await waitFor(() => {
+      expect(rosterApi.fetchAttendance).toHaveBeenCalled();
+    });
+    expect(screen.queryByText("Present")).toBeNull();
+    expect(document.querySelector(".attendance-badge")).toBeNull();
+  });
+
+  it("lets an admin record attendance and updates the badge", async () => {
+    const user = userEvent.setup();
+    const absentRecord = {
+      ...ATTENDANCE_RECORD,
+      status: "absent",
+      status_label: "Absent",
+    };
+    rosterApi.saveAttendance.mockResolvedValue(absentRecord);
+    await renderWorkspace(true);
+
+    const recordButtons = await screen.findAllByRole("button", {
+      name: `Record attendance for Aarti Thakur on ${DATE}`,
+    });
+    await user.click(recordButtons[0]!);
+
+    await user.click(screen.getByRole("radio", { name: "Absent" }));
+    await user.click(screen.getByRole("button", { name: "Save attendance" }));
+
+    await waitFor(() => {
+      expect(rosterApi.saveAttendance).toHaveBeenCalledWith({
+        staff_id: "aarti-thakur",
+        date: DATE,
+        status: "absent",
+        remark: undefined,
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText("Absent").length).toBeGreaterThan(0);
+    });
+    expect(within(rosterCell()).getAllByText("M").length).toBeGreaterThan(0);
+  });
+
+  it("lets an admin clear an existing attendance record", async () => {
+    const user = userEvent.setup();
+    rosterApi.fetchAttendance.mockResolvedValue([ATTENDANCE_RECORD]);
+    rosterApi.clearAttendance.mockResolvedValue(undefined);
+    await renderWorkspace(true);
+
+    const editButtons = await screen.findAllByRole("button", {
+      name: `Edit attendance for Aarti Thakur on ${DATE}: Present`,
+    });
+    await user.click(editButtons[0]!);
+    await user.click(screen.getByRole("button", { name: "Clear record" }));
+
+    await waitFor(() => {
+      expect(rosterApi.clearAttendance).toHaveBeenCalledWith("aarti-thakur", DATE);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Present")).toBeNull();
+    });
+  });
+
+  it("keeps the approved leave marker separate from the attendance badge", async () => {
+    rosterApi.fetchLeaveBlocks.mockResolvedValue([
+      {
+        staff_id: "aarti-thakur",
+        date: DATE,
+        type: "Casual Leave",
+        vacated_duty: "M",
+      },
+    ]);
+    rosterApi.fetchAttendance.mockResolvedValue([
+      { ...ATTENDANCE_RECORD, status: "present", status_label: "Present" },
+    ]);
+    await renderWorkspace(false);
+
+    const cell = rosterCell();
+    await waitFor(() => {
+      expect(within(cell).getByText(/Leave · Casual Leave/)).toBeTruthy();
+      expect(within(cell).getByText("Present")).toBeTruthy();
+    });
+    expect(within(cell).getAllByText("M").length).toBeGreaterThan(0);
+  });
+
+  it("shows an unavailable notice instead of an empty state when attendance fails", async () => {
+    rosterApi.fetchAttendance.mockRejectedValue(new Error("Network down"));
+    await renderWorkspace(false);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Attendance unavailable/)).toBeTruthy();
+    });
+    expect(screen.queryByText("Present")).toBeNull();
+    expect(screen.getAllByText("Aarti Thakur").length).toBeGreaterThan(0);
   });
 });

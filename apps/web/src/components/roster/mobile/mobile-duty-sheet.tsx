@@ -6,6 +6,13 @@ import { DUTY_OPTIONS } from "@/lib/roster/duty-options";
 import type { MonthlyRosterView } from "@/lib/roster/adapter";
 import type { MobileDayEntry } from "@/lib/roster/mobile";
 import type { RosterLocation } from "@/lib/api/types";
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
+import { AttendanceControl } from "@/components/roster/attendance/attendance-control";
 import { MobileDutyBadge } from "./mobile-duty-badge";
 import { MobileSheet } from "./mobile-sheet";
 import styles from "./mobile-roster.module.css";
@@ -26,6 +33,11 @@ type MobileDutySheetProps = {
   currentStaffId: string | null;
   currentStaffName: string | null;
   canWrite: boolean;
+  attendanceRecord?: AttendanceRecord | null;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  onSaveAttendance?: SaveAttendanceHandler;
+  onClearAttendance?: ClearAttendanceHandler;
   onClose: () => void;
   onRequestEdit: (entry: MobileDayEntry) => void;
   onStageCreate: (
@@ -56,6 +68,11 @@ export function MobileDutySheet({
   currentStaffId,
   currentStaffName,
   canWrite,
+  attendanceRecord = null,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  onSaveAttendance,
+  onClearAttendance,
   onClose,
   onRequestEdit,
   onStageCreate,
@@ -247,6 +264,23 @@ export function MobileDutySheet({
                 code={entry.displayDuty}
                 staged={entry.isStaged}
               />
+            </dd>
+          </div>
+          <div className={styles.detailsRow}>
+            <dt className={styles.detailsLabel}>Attendance</dt>
+            <dd className={styles.detailsValue}>
+              {onSaveAttendance && onClearAttendance ? (
+                <AttendanceControl
+                  staffId={entry.staffId}
+                  staffName={entry.name}
+                  date={entry.date}
+                  record={attendanceRecord}
+                  statuses={attendanceStatuses}
+                  canWrite={canWriteAttendance}
+                  onSave={onSaveAttendance}
+                  onClear={onClearAttendance}
+                />
+              ) : null}
             </dd>
           </div>
           <div className={styles.detailsRow}>

@@ -2529,3 +2529,142 @@ a {
     max-width: none;
   }
 }
+
+/* Attendance integrated into the duty roster (Phase 5). */
+.attendance-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.attendance-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 6px;
+  border: 1px solid #6b7c93;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #243447;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attendance-badge-button,
+.attendance-add-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.attendance-badge-button:focus-visible,
+.attendance-add-button:focus-visible {
+  outline: 2px solid var(--accent, #1f5f99);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+.attendance-badge-button:hover .attendance-badge {
+  background: #dfe7f1;
+}
+
+.attendance-add-button {
+  padding: 1px 6px;
+  border: 1px dashed #6b7c93;
+  border-radius: 999px;
+  color: #243447;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.attendance-add-button:hover {
+  background: #eef2f7;
+}
+
+.attendance-notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #c98a2e;
+  border-radius: 8px;
+  background: #fdf3df;
+  color: #6d4608;
+  font-size: 12px;
+}
+
+.attendance-fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.attendance-legend {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.attendance-status-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attendance-status-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #c9d3df;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.attendance-status-option:has(input:checked) {
+  border-color: #1f5f99;
+  background: #eef5fc;
+}
+
+.attendance-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.attendance-field textarea {
+  padding: 8px 10px;
+  border: 1px solid #c9d3df;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.attendance-hint {
+  margin: 0 0 8px;
+  color: var(--muted, #5a6b7d);
+  font-size: 12px;
+}
+
+.attendance-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #d78b82;
+  border-radius: 8px;
+  background: #fbebe9;
+  color: #8a2f26;
+  font-size: 12px;
+}

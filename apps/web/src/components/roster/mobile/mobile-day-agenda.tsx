@@ -5,6 +5,16 @@ import {
   getApprovedLeaveFor,
   type LeaveOverlay,
 } from "@/lib/roster/leave-overlay";
+import {
+  getAttendanceFor,
+  type AttendanceOverlay,
+} from "@/lib/roster/attendance-overlay";
+import type {
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
+import { AttendanceControl } from "@/components/roster/attendance/attendance-control";
 import { MobileDutyBadge } from "./mobile-duty-badge";
 import styles from "./mobile-roster.module.css";
 
@@ -14,6 +24,11 @@ type MobileDayAgendaProps = {
   canWrite: boolean;
   editMode: boolean;
   leaveOverlay?: LeaveOverlay;
+  attendanceOverlay?: AttendanceOverlay;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  onSaveAttendance: SaveAttendanceHandler;
+  onClearAttendance: ClearAttendanceHandler;
   onOpenEntry: (entry: MobileDayEntry) => void;
   onOpenAdd: (location: string) => void;
   onRemoveDraft: (identity: string) => void;
@@ -32,6 +47,11 @@ export function MobileDayAgenda({
   canWrite,
   editMode,
   leaveOverlay,
+  attendanceOverlay,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  onSaveAttendance,
+  onClearAttendance,
   onOpenEntry,
   onOpenAdd,
   onRemoveDraft,
@@ -93,6 +113,11 @@ export function MobileDayAgenda({
                 entry.staffId,
                 entry.date,
               );
+              const attendanceRecord = getAttendanceFor(
+                attendanceOverlay,
+                entry.staffId,
+                entry.date,
+              );
 
               return (
                 <li
@@ -150,6 +175,19 @@ export function MobileDayAgenda({
                       </span>
                     </span>
                   </button>
+
+                  <div className={styles.entryAttendance}>
+                    <AttendanceControl
+                      staffId={entry.staffId}
+                      staffName={entry.name}
+                      date={entry.date}
+                      record={attendanceRecord}
+                      statuses={attendanceStatuses}
+                      canWrite={canWriteAttendance}
+                      onSave={onSaveAttendance}
+                      onClear={onClearAttendance}
+                    />
+                  </div>
 
                   {pending ? (
                     <button

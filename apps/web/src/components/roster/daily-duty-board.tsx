@@ -9,6 +9,16 @@ import {
   getApprovedLeaveFor,
   type LeaveOverlay,
 } from "@/lib/roster/leave-overlay";
+import {
+  getAttendanceFor,
+  type AttendanceOverlay,
+} from "@/lib/roster/attendance-overlay";
+import type {
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
+import { AttendanceControl } from "@/components/roster/attendance/attendance-control";
 
 type DailyDutyBoardProps = {
   date: string;
@@ -20,6 +30,11 @@ type DailyDutyBoardProps = {
   editMode: boolean;
   draftActions: DraftAction[];
   leaveOverlay?: LeaveOverlay;
+  attendanceOverlay?: AttendanceOverlay;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  onSaveAttendance: SaveAttendanceHandler;
+  onClearAttendance: ClearAttendanceHandler;
   onStageUpdate: (
     entryId: string,
     duty: string,
@@ -58,6 +73,11 @@ export function DailyDutyBoard({
   editMode,
   draftActions,
   leaveOverlay,
+  attendanceOverlay,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  onSaveAttendance,
+  onClearAttendance,
   onStageUpdate,
   onStageDelete,
 }: DailyDutyBoardProps) {
@@ -102,6 +122,11 @@ export function DailyDutyBoard({
                       (chipHover === entry.entryId || pendingDelete || !!staged);
                     const approvedLeave = getApprovedLeaveFor(
                       leaveOverlay,
+                      entry.staffId,
+                      date,
+                    );
+                    const attendanceRecord = getAttendanceFor(
+                      attendanceOverlay,
                       entry.staffId,
                       date,
                     );
@@ -160,6 +185,17 @@ export function DailyDutyBoard({
                             {staged ? " (staged)" : ""}
                           </span>
                         )}
+                        <AttendanceControl
+                          staffId={entry.staffId}
+                          staffName={entry.name}
+                          date={date}
+                          record={attendanceRecord}
+                          statuses={attendanceStatuses}
+                          canWrite={canWriteAttendance}
+                          onSave={onSaveAttendance}
+                          onClear={onClearAttendance}
+                        />
+
                         <span className="duty-official-source">
                           [{entry.source}]
                         </span>

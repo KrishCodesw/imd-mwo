@@ -7,6 +7,13 @@ import type { RosterEntryView } from "@/lib/roster/adapter";
 import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterLocation } from "@/lib/api/types";
 import type { LeaveBlock } from "@/lib/leave/types";
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
+import { AttendanceControl } from "@/components/roster/attendance/attendance-control";
 
 type EditableCellProps = {
   staffId: string;
@@ -16,6 +23,11 @@ type EditableCellProps = {
   draftActions: DraftAction[];
   editMode: boolean;
   approvedLeave?: LeaveBlock | null;
+  attendanceRecord?: AttendanceRecord | null;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  onSaveAttendance?: SaveAttendanceHandler;
+  onClearAttendance?: ClearAttendanceHandler;
   onStageCreate: (
     staffId: string,
     date: string,
@@ -39,6 +51,11 @@ export function EditableCell({
   draftActions,
   editMode,
   approvedLeave,
+  attendanceRecord = null,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  onSaveAttendance,
+  onClearAttendance,
   onStageCreate,
   onStageUpdate,
   onStageDelete,
@@ -140,6 +157,18 @@ export function EditableCell({
                   </div>
                 ) : null}
               </div>
+              {onSaveAttendance && onClearAttendance ? (
+                <AttendanceControl
+                  staffId={staffId}
+                  staffName={staffName}
+                  date={date}
+                  record={attendanceRecord}
+                  statuses={attendanceStatuses}
+                  canWrite={canWriteAttendance}
+                  onSave={onSaveAttendance}
+                  onClear={onClearAttendance}
+                />
+              ) : null}
               {editMode ? (
                 <button
                   type="button"

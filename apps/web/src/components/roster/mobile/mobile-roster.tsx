@@ -6,6 +6,15 @@ import type { DraftAction } from "@/lib/roster/draft";
 import type { RosterApiError } from "@/lib/api/client";
 import type { RosterLocation } from "@/lib/api/types";
 import type { LeaveOverlay } from "@/lib/roster/leave-overlay";
+import type { AttendanceOverlay } from "@/lib/roster/attendance-overlay";
+import {
+  getAttendanceFor,
+} from "@/lib/roster/attendance-overlay";
+import type {
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
 import {
   formatLongDate,
   getTodayIso,
@@ -54,6 +63,12 @@ type MobileRosterProps = {
   currentStaffId: string | null;
   currentStaffName: string | null;
   leaveOverlay?: LeaveOverlay;
+  attendanceOverlay?: AttendanceOverlay;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  attendanceNotice?: string | null;
+  onSaveAttendance: SaveAttendanceHandler;
+  onClearAttendance: ClearAttendanceHandler;
   editMode: boolean;
   draftActions: DraftAction[];
   draftCount: number;
@@ -117,6 +132,12 @@ export function MobileRoster({
   currentStaffId,
   currentStaffName,
   leaveOverlay,
+  attendanceOverlay,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  attendanceNotice,
+  onSaveAttendance,
+  onClearAttendance,
   editMode,
   draftActions,
   draftCount,
@@ -494,6 +515,12 @@ export function MobileRoster({
         </div>
       </div>
 
+      {attendanceNotice ? (
+        <p className={styles.attendanceNotice} role="status">
+          {attendanceNotice}
+        </p>
+      ) : null}
+
       {view && hasConflicts && draftCount > 0 && !hasOverlay ? (
         <div className={styles.alert} role="alert">
           <p className={styles.alertTitle}>Draft needs attention</p>
@@ -601,6 +628,11 @@ export function MobileRoster({
             canWrite={canWriteRoster}
             editMode={editMode}
             leaveOverlay={leaveOverlay}
+            attendanceOverlay={attendanceOverlay}
+            attendanceStatuses={attendanceStatuses}
+            canWriteAttendance={canWriteAttendance}
+            onSaveAttendance={onSaveAttendance}
+            onClearAttendance={onClearAttendance}
             onOpenEntry={handleOpenEntry}
             onOpenAdd={handleOpenAdd}
             onRemoveDraft={onRemoveDraft}
@@ -765,6 +797,19 @@ export function MobileRoster({
           currentStaffId={currentStaffId}
           currentStaffName={currentStaffName}
           canWrite={canWriteRoster}
+          attendanceRecord={
+            sheet.kind === "add"
+              ? null
+              : getAttendanceFor(
+                  attendanceOverlay,
+                  sheet.entry.staffId,
+                  sheet.entry.date,
+                )
+          }
+          attendanceStatuses={attendanceStatuses}
+          canWriteAttendance={canWriteAttendance}
+          onSaveAttendance={onSaveAttendance}
+          onClearAttendance={onClearAttendance}
           onClose={() => setSheet(null)}
           onRequestEdit={handleRequestEdit}
           onStageCreate={onStageCreate}

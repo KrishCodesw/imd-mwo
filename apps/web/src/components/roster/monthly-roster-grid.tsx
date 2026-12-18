@@ -13,6 +13,15 @@ import {
   getApprovedLeaveFor,
   type LeaveOverlay,
 } from "@/lib/roster/leave-overlay";
+import {
+  getAttendanceFor,
+  type AttendanceOverlay,
+} from "@/lib/roster/attendance-overlay";
+import type {
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
 
 type MonthlyRosterGridProps = {
   monthLabel: string;
@@ -22,6 +31,11 @@ type MonthlyRosterGridProps = {
   editMode: boolean;
   draftActions: DraftAction[];
   leaveOverlay?: LeaveOverlay;
+  attendanceOverlay?: AttendanceOverlay;
+  attendanceStatuses?: AttendanceStatus[];
+  canWriteAttendance?: boolean;
+  onSaveAttendance: SaveAttendanceHandler;
+  onClearAttendance: ClearAttendanceHandler;
   onStageCreate: (
     staffId: string,
     date: string,
@@ -53,6 +67,11 @@ export function MonthlyRosterGrid({
   editMode,
   draftActions,
   leaveOverlay,
+  attendanceOverlay,
+  attendanceStatuses = [],
+  canWriteAttendance = false,
+  onSaveAttendance,
+  onClearAttendance,
   onStageCreate,
   onStageUpdate,
   onStageDelete,
@@ -121,6 +140,15 @@ export function MonthlyRosterGrid({
                         member.staffId,
                         day.date,
                       )}
+                      attendanceRecord={getAttendanceFor(
+                        attendanceOverlay,
+                        member.staffId,
+                        day.date,
+                      )}
+                      attendanceStatuses={attendanceStatuses}
+                      canWriteAttendance={canWriteAttendance}
+                      onSaveAttendance={onSaveAttendance}
+                      onClearAttendance={onClearAttendance}
                       onStageCreate={onStageCreate}
                       onStageUpdate={onStageUpdate}
                       onStageDelete={onStageDelete}

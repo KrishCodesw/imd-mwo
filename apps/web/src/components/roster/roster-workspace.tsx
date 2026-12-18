@@ -37,14 +37,31 @@ import {
 } from "@/lib/roster/draft";
 import {
   createAbortController,
+  clearAttendance,
   createRosterEntry,
   deleteRosterEntry,
+  fetchAttendance,
+  fetchAttendanceStatuses,
   fetchLeaveBlocks,
   fetchMonthlyRoster,
   RosterApiError,
+  saveAttendance,
   updateRosterEntry,
 } from "@/lib/api/client";
 import type { RosterLocation } from "@/lib/api/types";
+import type {
+  AttendanceRecord,
+  AttendanceStatus,
+  ClearAttendanceHandler,
+  SaveAttendanceHandler,
+} from "@/lib/attendance/types";
+import {
+  buildAttendanceOverlay,
+  withAttendanceRecord,
+  withoutAttendanceRecord,
+  type AttendanceOverlay,
+} from "@/lib/roster/attendance-overlay";
+import { hasPermission, PERMISSIONS } from "@/lib/auth/types";
 import {
   buildLeaveOverlay,
   type LeaveOverlay,
@@ -65,6 +82,7 @@ const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
 
 export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const { user, canWriteRoster } = useAuth();
+  const canWriteAttendance = hasPermission(user, PERMISSIONS.ATTENDANCE_WRITE);
   const isCompact = useCompactViewport();
   const roleLabel = user?.role === "EMPLOYEE" ? "EMPLOYEE" : "ADMIN";
   const initialParts = parseIsoDate(initialDate);
@@ -88,6 +106,18 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
   const [status, setStatus] = useState<ViewStatus>("loading");
   const [error, setError] = useState<RosterApiError | null>(null);
   const [leaveOverlay, setLeaveOverlay] = useState<LeaveOverlay>(() => new Map());
+  const [attendanceOverlay, setAttendanceOverlay] = useState<AttendanceOverlay>(
+    () => new Map(),
+  );
+  const [attendanceStatuses, setAttendanceStatuses] = useState<
+    AttendanceStatus[]
+  >([]);
+  const [attendanceState, setAttendanceState] = useState<
+    "loading" | "ready" | "unavailable"
+  >("loading");
+  const [attendanceStatusState, setAttendanceStatusState] = useState<
+    "loading" | "ready" | "unavailable"
+  >("loading");
 
   // Edit mode + draft state
   const [editMode, setEditMode] = useState(false);
@@ -244,6 +274,71 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
     void loadLeave();
     return () => controller.abort();
   }, [month]);
+
+  // Attendance is loaded per month. A failed request is shown as unavailable
+  // rather than as an empty overlay, because no badge means NOT_RECORDED and
+  // must never mask a fetch failure.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadAttendance = async () => {
+      try {
+        const records = await fetchAttendance(month, controller.signal);
+        if (controller.signal.aborted) return;
+        setAttendanceOverlay(buildAttendanceOverlay(records));
+        setAttendanceState("ready");
+      } catch {
+        if (controller.signal.aborted) return;
+        setAttendanceOverlay(new Map());
+        setAttendanceState("unavailable");
+      }
+    };
+
+    void loadAttendance();
+    return () => controller.abort();
+  }, [month]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAttendanceStatuses(controller.signal)
+      .then((statuses) => {
+        if (controller.signal.aborted) return;
+        setAttendanceStatuses(statuses);
+        setAttendanceStatusState("ready");
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setAttendanceStatuses([]);
+        setAttendanceStatusState("unavailable");
+      });
+    return () => controller.abort();
+  }, []);
+
+  const handleSaveAttendance: SaveAttendanceHandler = useCallback(
+    async (input) => {
+      const record: AttendanceRecord = await saveAttendance(input);
+      setAttendanceOverlay((current) => withAttendanceRecord(current, record));
+      return record;
+    },
+    [],
+  );
+
+  const handleClearAttendance: ClearAttendanceHandler = useCallback(
+    async (staffId, date) => {
+      await clearAttendance(staffId, date);
+      setAttendanceOverlay((current) =>
+        withoutAttendanceRecord(current, staffId, date),
+      );
+    },
+    [],
+  );
+
+  const attendanceNotice =
+    attendanceState === "unavailable"
+      ? "Attendance unavailable — attendance badges are not shown for this month."
+      : canWriteAttendance && attendanceStatusState === "unavailable"
+        ? "Attendance statuses unavailable — recording is disabled right now."
+        : null;
 
   // Load draft when month changes. Drafts are an admin editing feature, so a
   // read-only user must never hydrate or see another user's staged changes.
@@ -597,6 +692,12 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         onRetry={retry}
         canWriteRoster={canWriteRoster}
         leaveOverlay={leaveOverlay}
+        attendanceOverlay={attendanceOverlay}
+        attendanceStatuses={attendanceStatuses}
+        canWriteAttendance={canWriteAttendance}
+        attendanceNotice={attendanceNotice}
+        onSaveAttendance={handleSaveAttendance}
+        onClearAttendance={handleClearAttendance}
         currentStaffId={user?.staff_id ?? null}
         currentStaffName={user?.name ?? null}
         editMode={effectiveEditMode}
@@ -745,6 +846,11 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
         </div>
 
         <div className="section-body">
+          {attendanceNotice ? (
+            <p className="attendance-notice" role="status">
+              {attendanceNotice}
+            </p>
+          ) : null}
           <div className="roster-toolbar">
             <div className="toolbar-left">
               {canWriteRoster ? (
@@ -829,6 +935,11 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
               editMode={effectiveEditMode}
               draftActions={draftActions}
               leaveOverlay={leaveOverlay}
+              attendanceOverlay={attendanceOverlay}
+              attendanceStatuses={attendanceStatuses}
+              canWriteAttendance={canWriteAttendance}
+              onSaveAttendance={handleSaveAttendance}
+              onClearAttendance={handleClearAttendance}
               onStageCreate={handleStageCreate}
               onStageUpdate={handleStageUpdate}
               onStageDelete={handleStageDelete}
@@ -899,6 +1010,11 @@ export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
             editMode={effectiveEditMode}
             draftActions={draftActions}
             leaveOverlay={leaveOverlay}
+            attendanceOverlay={attendanceOverlay}
+            attendanceStatuses={attendanceStatuses}
+            canWriteAttendance={canWriteAttendance}
+            onSaveAttendance={handleSaveAttendance}
+            onClearAttendance={handleClearAttendance}
             onStageUpdate={handleStageUpdate}
             onStageDelete={handleStageDelete}
           />
