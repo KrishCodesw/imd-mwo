@@ -37,17 +37,19 @@ import {
 } from "@/lib/roster/draft";
 import {
   createAbortController,
-  clearAttendance,
   createRosterEntry,
   deleteRosterEntry,
-  fetchAttendance,
-  fetchAttendanceStatuses,
   fetchLeaveBlocks,
   fetchMonthlyRoster,
   RosterApiError,
-  saveAttendance,
   updateRosterEntry,
 } from "@/lib/api/client";
+import {
+  clearAttendance,
+  fetchAttendance,
+  fetchAttendanceStatuses,
+  saveAttendance,
+} from "@/lib/attendance/api";
 import type { RosterLocation } from "@/lib/api/types";
 import type {
   AttendanceRecord,
@@ -61,7 +63,6 @@ import {
   withoutAttendanceRecord,
   type AttendanceOverlay,
 } from "@/lib/roster/attendance-overlay";
-import { hasPermission, PERMISSIONS } from "@/lib/auth/types";
 import {
   buildLeaveOverlay,
   type LeaveOverlay,
@@ -81,8 +82,7 @@ type SubmitStatus = "idle" | "submitting" | "submitted";
 const FALLBACK_PARTS = { year: 2026, monthIndex: 11, day: 13 };
 
 export function RosterWorkspace({ initialDate }: RosterWorkspaceProps) {
-  const { user, canWriteRoster } = useAuth();
-  const canWriteAttendance = hasPermission(user, PERMISSIONS.ATTENDANCE_WRITE);
+  const { user, canWriteRoster, canWriteAttendance } = useAuth();
   const isCompact = useCompactViewport();
   const roleLabel = user?.role === "EMPLOYEE" ? "EMPLOYEE" : "ADMIN";
   const initialParts = parseIsoDate(initialDate);

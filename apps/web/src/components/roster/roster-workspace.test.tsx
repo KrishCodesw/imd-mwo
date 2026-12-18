@@ -33,16 +33,19 @@ vi.mock("@/lib/roster/export", () => ({
   downloadRosterExport: exportApi.downloadRosterExport,
 }));
 
+vi.mock("@/lib/attendance/api", () => ({
+  fetchAttendance: rosterApi.fetchAttendance,
+  fetchAttendanceStatuses: rosterApi.fetchAttendanceStatuses,
+  saveAttendance: rosterApi.saveAttendance,
+  clearAttendance: rosterApi.clearAttendance,
+}));
+
 vi.mock("@/lib/api/client", () => ({
   fetchMonthlyRoster: rosterApi.fetchMonthlyRoster,
   createRosterEntry: rosterApi.createRosterEntry,
   updateRosterEntry: rosterApi.updateRosterEntry,
   deleteRosterEntry: rosterApi.deleteRosterEntry,
   fetchLeaveBlocks: rosterApi.fetchLeaveBlocks,
-  fetchAttendance: rosterApi.fetchAttendance,
-  fetchAttendanceStatuses: rosterApi.fetchAttendanceStatuses,
-  saveAttendance: rosterApi.saveAttendance,
-  clearAttendance: rosterApi.clearAttendance,
   createAbortController: () => new AbortController(),
   RosterApiError: class RosterApiError extends Error {
     code: string;
@@ -135,6 +138,7 @@ function authValue(canWriteRoster: boolean): AuthContextValue {
     canWriteRoster,
     canWriteLeave: canWriteRoster,
     canApproveLeave: canWriteRoster,
+    canWriteAttendance: canWriteRoster,
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),

@@ -114,6 +114,7 @@ function authValue(canApprove: boolean): AuthContextValue {
     canWriteRoster: canApprove,
     canWriteLeave: true,
     canApproveLeave: canApprove,
+    canWriteAttendance: canApprove,
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),
