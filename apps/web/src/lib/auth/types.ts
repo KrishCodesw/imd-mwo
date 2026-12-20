@@ -51,6 +51,9 @@ export const PERMISSIONS = {
   ATTENDANCE_READ: "attendance:read",
   ATTENDANCE_WRITE: "attendance:write",
   ATTENDANCE_MANAGE: "attendance:manage",
+  COVER_READ: "cover:read",
+  COVER_WRITE: "cover:write",
+  COVER_APPROVE: "cover:approve",
 } as const;
 
 export function hasPermission(user: AuthUser | null, permission: string): boolean {

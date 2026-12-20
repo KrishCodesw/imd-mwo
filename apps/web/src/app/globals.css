@@ -3216,3 +3216,150 @@ a {
     animation: none;
   }
 }
+
+/* Cover, swap and cancellation ledger (Issue #10). */
+.ledger-filter-field {
+  max-width: 240px;
+}
+
+.ledger-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.ledger-reason-field {
+  grid-column: 1 / -1;
+}
+
+.ledger-swap-preview {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px solid #c6d5e0;
+  border-radius: 8px;
+  background: #eef4f8;
+  color: #29475e;
+  font-size: 13px;
+}
+
+.ledger-actions {
+  margin-top: 16px;
+}
+
+.ledger-detected-legs {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.ledger-records {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ledger-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.ledger-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ledger-card-header > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ledger-kind {
+  font-weight: 700;
+}
+
+.ledger-status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #f4f6f7;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ledger-status--proposed {
+  border-color: #efd9a8;
+  background: #fdf7e8;
+  color: #6b4e12;
+}
+
+.ledger-status--approved {
+  border-color: #cddcbf;
+  background: #f0f6e9;
+  color: #3f5c25;
+}
+
+.ledger-status--rejected,
+.ledger-status--cancelled {
+  border-color: #e6c3c3;
+  background: #fbf0f0;
+  color: #8d2b2b;
+}
+
+.ledger-reason {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+
+.ledger-legs-wrap {
+  margin-top: 12px;
+}
+
+.ledger-decisions {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ledger-decisions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.ledger-decisions strong {
+  color: var(--foreground);
+}
+
+.ledger-card-actions {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ledger-decision-field {
+  max-width: 420px;
+}
+
+@media (max-width: 760px) {
+  .ledger-filter-field,
+  .ledger-decision-field {
+    max-width: none;
+  }
+}

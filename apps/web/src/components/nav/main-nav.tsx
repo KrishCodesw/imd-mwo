@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/provider";
-import { canAccessDutySheets, canAccessPersonalLeave } from "@/lib/auth/access";
+import {
+  canAccessCoverLedger,
+  canAccessDutySheets,
+  canAccessPersonalLeave,
+} from "@/lib/auth/access";
 import type { AuthUser } from "@/lib/auth/types";
 
 type NavItem = {
@@ -28,6 +32,12 @@ const DUTY_SHEETS_ITEM: NavItem = {
   label: "Duty sheets",
 };
 
+/** Administrative screen: cover, swap and cancellation ledger. */
+const COVER_LEDGER_ITEM: NavItem = {
+  href: "/ledger",
+  label: "Cover & swap",
+};
+
 /**
  * Employee navigation always includes personal leave. Administrators only see
  * it when the account is linked to a staff record and may request leave; their
@@ -41,6 +51,7 @@ export function getMainNavItems(
 ): NavItem[] {
   const items = [...BASE_NAV_ITEMS];
   if (canAccessDutySheets(user)) items.push(DUTY_SHEETS_ITEM);
+  if (canAccessCoverLedger(user)) items.push(COVER_LEDGER_ITEM);
   if (canAccessPersonalLeave(user, canWriteLeave)) items.push(MY_LEAVE_ITEM);
   return items;
 }
