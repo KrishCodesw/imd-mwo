@@ -1,0 +1,48 @@
+{
+  "id": "change-0001",
+  "kind": "cover",
+  "status": "approved",
+  "reason": "Aarti is on approved leave; Amit agreed to cover.",
+  "requested_by": "user-admin-1",
+  "requested_at": "2026-10-28T06:30:00.000Z",
+  "decided_by": "user-admin-1",
+  "decided_at": "2026-10-28T07:00:00.000Z",
+  "decision_reason": "Checked availability and leave.",
+  "leave_request_id": null,
+  "created_at": "2026-10-28T06:30:00.000Z",
+  "updated_at": "2026-10-28T07:00:00.000Z",
+  "legs": [
+    {
+      "id": "leg-0001",
+      "position": 1,
+      "vacated_staff_id": "aarti-thakur",
+      "vacated_staff_name": "Aarti Thakur",
+      "vacated_date": "2026-10-29",
+      "vacated_location": "MWO",
+      "vacated_duty": "E",
+      "vacated_entry_id": "entry-0001",
+      "covering_staff_id": "amit-kumar",
+      "covering_staff_name": "Amit Kumar",
+      "covering_duty": "E",
+      "cover_entry_id": "entry-0002"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision-0001",
+      "from_status": null,
+      "to_status": "proposed",
+      "decided_by": "user-admin-1",
+      "decided_at": "2026-10-28T06:30:00.000Z",
+      "reason": "Aarti is on approved leave; Amit agreed to cover."
+    },
+    {
+      "id": "decision-0002",
+      "from_status": "proposed",
+      "to_status": "approved",
+      "decided_by": "user-admin-1",
+      "decided_at": "2026-10-28T07:00:00.000Z",
+      "reason": "Checked availability and leave."
+    }
+  ]
+}

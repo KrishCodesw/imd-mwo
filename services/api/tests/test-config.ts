@@ -10,6 +10,11 @@ export function testConfig(overrides: Partial<AppConfig["auth"]> = {}): AppConfi
     corsOrigins: ["http://localhost:3000"],
     trustProxy: false,
     docsEnabled: false,
+    swapDetection: {
+      enabled: true,
+      requireSameDuty: true,
+      requireDifferentDates: true,
+    },
     auth: {
       accessTokenSecret: TEST_SECRET,
       issuer: "mwo-api",

@@ -30,12 +30,19 @@
         "leave_submitted",
         "leave_approved",
         "leave_rejected",
-        "leave_cancelled"
+        "leave_cancelled",
+        "attendance_recorded",
+        "attendance_updated",
+        "attendance_cleared",
+        "duty_change_proposed",
+        "duty_change_approved",
+        "duty_change_rejected",
+        "duty_change_cancelled"
       ]
     },
     "target_type": {
       "type": "string",
-      "enum": ["roster_entry", "roster_month", "generated_sheet", "leave_request"]
+      "enum": ["roster_entry", "roster_month", "generated_sheet", "leave_request", "attendance_record", "duty_change"]
     },
     "target_id": {"type": "string", "minLength": 1},
     "before": {"type": ["object", "null"]},

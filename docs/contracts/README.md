@@ -12,6 +12,7 @@ Tracks A, B and C before they are treated as stable.
 | Audit event | A to B and C | `audit-event.schema.json` | `examples/audit-event.json` |
 | Roster view | A to B and C | `roster.schema.json` | `examples/roster.json` |
 | Leave record | A to B and C | `leave.schema.json` | `examples/leave.json` |
+| Duty change (cover, swap, cancellation) | A to B and C | `duty-change.schema.json` | `examples/duty-change.json` |
 | Attendance record (v0, still a draft) | A to B | `attendance.schema.json` | `examples/attendance.json` |
 | Attendance record (v1, breaking) | A to B | `v1/attendance.schema.json` | `v1/examples/attendance.json` |
 | Solver input | A to C | `solver-input.schema.json` | `examples/solver-input.json` |

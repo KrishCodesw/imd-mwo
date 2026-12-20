@@ -20,6 +20,12 @@ export type AuthConfig = {
   scryptP: number;
 };
 
+export type SwapDetectionConfig = {
+  enabled: boolean;
+  requireSameDuty: boolean;
+  requireDifferentDates: boolean;
+};
+
 export type AppConfig = {
   nodeEnv: NodeEnvironment;
   host: string;
@@ -28,6 +34,7 @@ export type AppConfig = {
   trustProxy: boolean;
   docsEnabled: boolean;
   auth: AuthConfig;
+  swapDetection: SwapDetectionConfig;
 };
 
 const envSchema = z.object({
@@ -51,6 +58,9 @@ const envSchema = z.object({
   PASSWORD_SCRYPT_N: z.coerce.number().int().min(1024).max(1_048_576).default(32_768),
   PASSWORD_SCRYPT_R: z.coerce.number().int().min(1).max(32).default(8),
   PASSWORD_SCRYPT_P: z.coerce.number().int().min(1).max(16).default(1),
+  SWAP_DETECTION_ENABLED: z.string().optional(),
+  SWAP_DETECTION_REQUIRE_SAME_DUTY: z.string().optional(),
+  SWAP_DETECTION_REQUIRE_DIFFERENT_DATES: z.string().optional(),
 });
 
 function parseBoolean(value: string | undefined, defaultValue: boolean, name: string): boolean {
@@ -104,6 +114,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       scryptN: parsed.PASSWORD_SCRYPT_N,
       scryptR: parsed.PASSWORD_SCRYPT_R,
       scryptP: parsed.PASSWORD_SCRYPT_P,
+    },
+    swapDetection: {
+      enabled: parseBoolean(parsed.SWAP_DETECTION_ENABLED, true, "SWAP_DETECTION_ENABLED"),
+      requireSameDuty: parseBoolean(
+        parsed.SWAP_DETECTION_REQUIRE_SAME_DUTY,
+        true,
+        "SWAP_DETECTION_REQUIRE_SAME_DUTY",
+      ),
+      requireDifferentDates: parseBoolean(
+        parsed.SWAP_DETECTION_REQUIRE_DIFFERENT_DATES,
+        true,
+        "SWAP_DETECTION_REQUIRE_DIFFERENT_DATES",
+      ),
     },
   };
 }

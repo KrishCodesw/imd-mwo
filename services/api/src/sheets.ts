@@ -25,6 +25,7 @@ import {
   type RosterEntry,
   type SheetDocument,
   type SheetLeaveBlock,
+  type SheetCoverLink,
   type SheetLocation,
   type SheetRow,
   type SheetRosterEntry,
@@ -59,7 +60,7 @@ const generateSchema = z.object({
 }).strict();
 const auditQuerySchema = z.object({
   month: monthSchema.optional(),
-  target_type: z.enum(["roster_entry", "roster_month", "generated_sheet", "leave_request", "attendance_record"]).optional(),
+  target_type: z.enum(["roster_entry", "roster_month", "generated_sheet", "leave_request", "attendance_record", "duty_change"]).optional(),
   target_id: z.string().min(1).optional(),
   include_leave: z.enum(["true", "false"]).optional(),
   limit: z.coerce.number().int().min(1).max(500).optional(),
@@ -130,7 +131,7 @@ function toSheetRoster(rows: RosterRow[]): SheetRosterEntry[] {
     date: dateKey(row.date),
     location: row.location as SheetLocation,
     duty: row.duty,
-    source: row.source,
+    source: row.source as SheetRosterEntry["source"],
   }));
 }
 
@@ -191,7 +192,7 @@ export function registerSheetRoutes(app: FastifyInstance, prisma: PrismaClient, 
 
     const bounds = monthBounds(params.data.month);
     const rows = await prisma.rosterEntry.findMany({
-      where: { date: { gte: bounds.start, lt: bounds.end } },
+      where: { date: { gte: bounds.start, lt: bounds.end }, source: { not: "cancelled" } },
       include: { staff: true },
     });
     const staffRows = await prisma.staff.findMany();
@@ -260,10 +261,13 @@ export function registerSheetRoutes(app: FastifyInstance, prisma: PrismaClient, 
           in: body.data.dates.map((date) => new Date(date + "T00:00:00.000Z")),
         };
 
-    const rosterWhere: Prisma.RosterEntryWhereInput = { date: dateFilter };
+    const rosterWhere: Prisma.RosterEntryWhereInput = {
+      date: dateFilter,
+      source: { not: "cancelled" },
+    };
     if (body.data.location) rosterWhere.location = body.data.location;
 
-    const [rosterRows, leaveRows, staffRows] = await Promise.all([
+    const [rosterRows, leaveRows, staffRows, approvedChanges] = await Promise.all([
       prisma.rosterEntry.findMany({
         where: rosterWhere,
         include: { staff: true },
@@ -275,7 +279,66 @@ export function registerSheetRoutes(app: FastifyInstance, prisma: PrismaClient, 
         orderBy: [{ date: "asc" }, { staffId: "asc" }],
       }),
       prisma.staff.findMany(),
+      prisma.dutyChange.findMany({
+        where: {
+          status: "APPROVED",
+          legs: { some: { vacatedDate: dateFilter } },
+        },
+        include: {
+          legs: {
+            include: { vacatedStaff: true, coveringStaff: true },
+            orderBy: { position: "asc" },
+          },
+        },
+        orderBy: { requestedAt: "asc" },
+      }),
     ]);
+
+    const allowedDates = body.data.dates ? new Set(body.data.dates) : null;
+    const inRange = (date: string) => {
+      if (allowedDates) return allowedDates.has(date);
+      return date >= dateKey(bounds.start) && date < dateKey(bounds.end);
+    };
+    const locationMatches = (location: string) =>
+      !body.data.location || body.data.location === location;
+
+    const coverLinks: SheetCoverLink[] = [];
+    const cancelledRows: SheetRow[] = [];
+    for (const change of approvedChanges) {
+      for (const leg of change.legs) {
+        const legDate = dateKey(leg.vacatedDate);
+        if (!inRange(legDate) || !locationMatches(leg.vacatedLocation)) continue;
+        if (leg.coveringStaffId && leg.coveringStaff && leg.coveringDuty) {
+          coverLinks.push({
+            staff_id: leg.coveringStaffId,
+            date: legDate,
+            vacated_staff_id: leg.vacatedStaffId,
+            vacated_duty: leg.vacatedDuty,
+            vacated_date: legDate,
+            reason: change.reason,
+          });
+        }
+        const designation = leg.vacatedStaff.designation;
+        if (
+          designation === "Meteorologist-A"
+          || designation === "Meteorologist-B"
+          || designation === "Scientific Assistant"
+          || designation === "MTS"
+        ) {
+          cancelledRows.push({
+            sheet_date: sheetDate,
+            location: leg.vacatedLocation as SheetLocation,
+            date: legDate,
+            name: leg.vacatedStaff.name,
+            designation,
+            duty: leg.vacatedDuty,
+            leave_type: null,
+            remark: "Cancelled",
+            kind: "cancelled",
+          });
+        }
+      }
+    }
 
     const built = buildSheetRows({
       sheet_date: sheetDate,
@@ -284,6 +347,8 @@ export function registerSheetRoutes(app: FastifyInstance, prisma: PrismaClient, 
       leave: toSheetLeave(leaveRows),
       dates: body.data.dates,
       location: body.data.location,
+      coverLinks,
+      cancelledRows,
     });
 
     const generatedBy = auth.user.email;
@@ -373,7 +438,7 @@ export function registerSheetRoutes(app: FastifyInstance, prisma: PrismaClient, 
         additionalProperties: false,
         properties: {
           month: { type: "string", pattern: "^\\d{4}-(0[1-9]|1[0-2])$" },
-          target_type: { type: "string", enum: ["roster_entry", "roster_month", "generated_sheet", "leave_request"] },
+          target_type: { type: "string", enum: ["roster_entry", "roster_month", "generated_sheet", "leave_request", "attendance_record", "duty_change"] },
           target_id: { type: "string", minLength: 1 },
           include_leave: { type: "string", enum: ["true", "false"] },
           limit: { type: "integer", minimum: 1, maximum: 500 },

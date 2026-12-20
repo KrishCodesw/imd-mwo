@@ -168,7 +168,7 @@ integration("duty arrangement sheet and audit history integration", () => {
     }));
 
     const warningCodes = (sheet.warnings as Array<{ code: string }>).map((warning) => warning.code);
-    expect(warningCodes).toContain("CANCELLED_ROWS_UNAVAILABLE");
+    expect(warningCodes).not.toContain("CANCELLED_ROWS_UNAVAILABLE");
   });
 
   it("reads back the same sheet", async () => {

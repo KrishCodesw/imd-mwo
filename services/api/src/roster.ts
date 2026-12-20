@@ -226,7 +226,10 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
 
     const bounds = monthBounds(params.data.month);
     const rows = await prisma.rosterEntry.findMany({
-      where: { date: { gte: bounds.start, lt: bounds.end } },
+      where: {
+        date: { gte: bounds.start, lt: bounds.end },
+        source: { not: "cancelled" },
+      },
       include: { staff: true },
       orderBy: [{ date: "asc" }, { location: "asc" }, { staffId: "asc" }],
     });
@@ -255,7 +258,10 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     const month = params.data.month;
     const bounds = monthBounds(month);
     const rows = await prisma.rosterEntry.findMany({
-      where: { date: { gte: bounds.start, lt: bounds.end } },
+      where: {
+        date: { gte: bounds.start, lt: bounds.end },
+        source: { not: "cancelled" },
+      },
       include: { staff: true },
       orderBy: [{ date: "asc" }, { location: "asc" }, { staffId: "asc" }],
     });
@@ -305,6 +311,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
       where: {
         staffId: params.data.staffId,
         date: { gte: bounds.start, lt: bounds.end },
+        source: { not: "cancelled" },
       },
       include: { staff: true },
       orderBy: [{ date: "asc" }, { location: "asc" }],
@@ -391,7 +398,7 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
     // Fetch all existing entries for the month and all staff for validation.
     const bounds = monthBounds(params.data.month);
     const existingRows = await prisma.rosterEntry.findMany({
-      where: { date: { gte: bounds.start, lt: bounds.end } },
+      where: { date: { gte: bounds.start, lt: bounds.end }, source: { not: "cancelled" } },
       include: { staff: true },
     });
     const allStaffRows = await prisma.staff.findMany();
@@ -470,10 +477,13 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
       where: { id: params.data.entryId, date: { gte: bounds.start, lt: bounds.end } },
     });
     if (!existing) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+    if (existing.source === "cancelled") {
+      return sendError(reply, 409, "ROSTER_ENTRY_CANCELLED", "Cancelled duties cannot be edited.");
+    }
 
     // Fetch all existing entries for the month and all staff for validation.
     const existingRows = await prisma.rosterEntry.findMany({
-      where: { date: { gte: bounds.start, lt: bounds.end } },
+      where: { date: { gte: bounds.start, lt: bounds.end }, source: { not: "cancelled" } },
       include: { staff: true },
     });
     const allStaffRows = await prisma.staff.findMany();
@@ -540,10 +550,13 @@ export function registerRosterRoutes(app: FastifyInstance, prisma: PrismaClient,
       where: { id: params.data.entryId, date: { gte: bounds.start, lt: bounds.end } },
     });
     if (!existing) return sendNotFound(reply, "ROSTER_ENTRY_NOT_FOUND", "The roster entry does not exist.");
+    if (existing.source === "cancelled") {
+      return sendError(reply, 409, "ROSTER_ENTRY_CANCELLED", "Cancelled duties cannot be edited.");
+    }
 
     // Fetch all remaining entries after deletion and all staff for validation.
     const existingRows = await prisma.rosterEntry.findMany({
-      where: { date: { gte: bounds.start, lt: bounds.end } },
+      where: { date: { gte: bounds.start, lt: bounds.end }, source: { not: "cancelled" } },
       include: { staff: true },
     });
     const allStaffRows = await prisma.staff.findMany();
