@@ -182,9 +182,32 @@ remark. The roster page has the same **Export to Excel** button for every signed
 user with `roster:read`.
 
 Cancelled rows need the cover and swap ledger (`#10`), so every generated sheet reports
-`CANCELLED_ROWS_UNAVAILABLE`. Attendance is not in the sheet: the attendance contract is
-still a draft and there is no attendance model or route.
-See `docs/decisions/0004-phase-2-mwo-decisions.md`.
+`CANCELLED_ROWS_UNAVAILABLE`. Attendance is not in the sheet or the Excel export
+(decision 0004), even though the Phase 5 attendance model and roster badges exist.
+See `docs/decisions/0004-phase-2-mwo-decisions.md` and
+`docs/decisions/0005-attendance.md`.
+
+## Attendance in the roster
+
+Attendance is shown inside the roster as a compact badge under the duty code. Duty
+codes and approved-leave markers are never replaced or hidden.
+
+- **No badge means not recorded.** A day with no attendance record is `NOT_RECORDED`
+  and is never displayed as "Present".
+- **Statuses are configurable.** `GET /api/attendance/statuses` returns the active
+  catalog (seeded with `present`, `absent`, `leave`). Admins with
+  `attendance:manage` can change it.
+- **Admin only editing.** Admins with `attendance:write` can record, correct and
+  clear attendance from the roster grid, date-wise board or mobile day agenda.
+  Employees see recorded badges read-only. Edits save immediately and do not use the
+  roster draft flow.
+- **Failures are visible.** If attendance cannot load, the roster shows "Attendance
+  unavailable" instead of an empty badge layer.
+- **Approved leave is separate.** The leave marker from `/api/leave/blocks` stays a
+  separate marker beside the attendance badge.
+
+Attendance is not included in duty sheets or the Excel export. See
+`docs/decisions/0005-attendance.md`.
 
 ## Working rules
 

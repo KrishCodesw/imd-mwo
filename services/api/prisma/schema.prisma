@@ -22,6 +22,36 @@ enum LeaveStatus {
   CANCELLED
 }
 
+model AttendanceStatus {
+  code      String             @id @map("code")
+  label     String             @map("label")
+  active    Boolean            @default(true) @map("active")
+  sortOrder Int                @default(0) @map("sort_order")
+  isSample  Boolean            @default(false) @map("is_sample")
+  records   AttendanceRecord[]
+
+  @@map("attendance_statuses")
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid()) @map("id")
+  staffId    String           @map("staff_id")
+  date       DateTime         @db.Date @map("date")
+  status     String           @map("status")
+  remark     String?          @map("remark")
+  recordedBy String           @map("recorded_by")
+  recordedAt DateTime         @default(now()) @map("recorded_at")
+  updatedBy  String?          @map("updated_by")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+  staff      Staff            @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  statusRef  AttendanceStatus @relation(fields: [status], references: [code], onDelete: Restrict)
+
+  @@unique([staffId, date])
+  @@index([date])
+  @@index([status])
+  @@map("attendance_records")
+}
+
 model LeaveType {
   id        String   @id @default(cuid()) @map("id")
   code      String   @unique @map("code")
@@ -94,6 +124,7 @@ model Staff {
   rosterEntries RosterEntry[]
   leaveRequests LeaveRequest[]
   leaveBalances LeaveBalance[]
+  attendanceRecords AttendanceRecord[]
   user          User?
 
   @@map("staff")
@@ -187,6 +218,9 @@ enum AuditAction {
   ROSTER_ENTRY_DELETED
   ROSTER_SUBMITTED
   SHEET_GENERATED
+  ATTENDANCE_RECORDED
+  ATTENDANCE_UPDATED
+  ATTENDANCE_CLEARED
 }
 
 /// Append-only record of an approved change (DATA-004, CORE-004).

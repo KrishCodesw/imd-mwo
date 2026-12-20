@@ -96,6 +96,7 @@ function authContext(
     canWriteRoster: false,
     canWriteLeave: false,
     canApproveLeave: false,
+    canWriteAttendance: false,
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),

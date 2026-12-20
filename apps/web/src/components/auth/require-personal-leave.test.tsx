@@ -49,6 +49,7 @@ function auth(userValue: AuthUser, canWriteLeave: boolean): AuthContextValue {
     canWriteRoster: userValue.role === "ADMIN",
     canWriteLeave,
     canApproveLeave: userValue.role === "ADMIN",
+    canWriteAttendance: userValue.role === "ADMIN",
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),

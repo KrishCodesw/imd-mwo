@@ -19,6 +19,9 @@ export const PERMISSIONS = {
   SHEET_READ: "sheet:read",
   SHEET_GENERATE: "sheet:generate",
   AUDIT_READ: "audit:read",
+  ATTENDANCE_READ: "attendance:read",
+  ATTENDANCE_WRITE: "attendance:write",
+  ATTENDANCE_MANAGE: "attendance:manage",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -31,6 +34,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     PERMISSIONS.SESSION_MANAGE_SELF,
     PERMISSIONS.LEAVE_READ,
     PERMISSIONS.LEAVE_WRITE,
+    PERMISSIONS.ATTENDANCE_READ,
   ],
 };
 
@@ -48,4 +52,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.SHEET_READ]: "Read generated duty arrangement sheets.",
   [PERMISSIONS.SHEET_GENERATE]: "Generate a duty arrangement sheet and submit a roster month.",
   [PERMISSIONS.AUDIT_READ]: "Read the audit history.",
+  [PERMISSIONS.ATTENDANCE_READ]: "Read attendance records.",
+  [PERMISSIONS.ATTENDANCE_WRITE]: "Record, update and clear attendance.",
+  [PERMISSIONS.ATTENDANCE_MANAGE]: "Manage the attendance status catalog.",
 };

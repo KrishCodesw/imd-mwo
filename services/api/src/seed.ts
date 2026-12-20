@@ -40,6 +40,35 @@ const SAMPLE_LEAVE_TYPES = [
   { code: "Compensatory Leave", label: "Compensatory Leave" },
 ] as const;
 
+const SAMPLE_ATTENDANCE_STATUSES = [
+  { code: "present", label: "Present", sortOrder: 1 },
+  { code: "absent", label: "Absent", sortOrder: 2 },
+  { code: "leave", label: "Leave", sortOrder: 3 },
+] as const;
+
+export async function seedAttendanceStatuses(
+  prisma: PrismaClient,
+): Promise<void> {
+  for (const status of SAMPLE_ATTENDANCE_STATUSES) {
+    await prisma.attendanceStatus.upsert({
+      where: { code: status.code },
+      update: {
+        label: status.label,
+        sortOrder: status.sortOrder,
+        isSample: true,
+        active: true,
+      },
+      create: {
+        code: status.code,
+        label: status.label,
+        sortOrder: status.sortOrder,
+        isSample: true,
+        active: true,
+      },
+    });
+  }
+}
+
 export async function seedLeaveTypes(
   prisma: PrismaClient,
 ): Promise<void> {
@@ -102,6 +131,7 @@ export async function seedFromFiles(prisma: PrismaClient) {
   );
   await seedDatabase(prisma, staff, arrangements);
   await seedLeaveTypes(prisma);
+  await seedAttendanceStatuses(prisma);
   await seedAuth(prisma, loadSeedAuthConfig());
 }
 
