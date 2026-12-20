@@ -38,6 +38,7 @@ model LeaveRequest {
   id               String        @id @default(cuid()) @map("id")
   staffId          String        @map("staff_id")
   date             DateTime      @db.Date @map("date")
+  endDate          DateTime?     @db.Date @map("end_date")
   type             String        @map("type")
   status           LeaveStatus   @default(DRAFT) @map("status")
   vacatedDuty      String?       @map("vacated_duty")
