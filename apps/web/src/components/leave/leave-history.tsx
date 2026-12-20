@@ -123,7 +123,9 @@ export function LeaveHistory({
                       {leaveTypeLabel(leave.type, types)}
                     </p>
                     <p className={styles.historyDate}>
-                      {formatLongDate(leave.date)}
+                      {leave.end_date
+                        ? `${formatLongDate(leave.date)} – ${formatLongDate(leave.end_date)}`
+                        : formatLongDate(leave.date)}
                     </p>
                   </div>
                   <span
