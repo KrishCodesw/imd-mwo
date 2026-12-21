@@ -181,11 +181,43 @@ with their own meaning. The export is the roster, so it carries no leave type or
 remark. The roster page has the same **Export to Excel** button for every signed-in
 user with `roster:read`.
 
-Cancelled rows need the cover and swap ledger (`#10`), so every generated sheet reports
-`CANCELLED_ROWS_UNAVAILABLE`. Attendance is not in the sheet or the Excel export
-(decision 0004), even though the Phase 5 attendance model and roster badges exist.
-See `docs/decisions/0004-phase-2-mwo-decisions.md` and
-`docs/decisions/0005-attendance.md`.
+Cancelled rows and cover remarks come from the approved cover and swap ledger
+(`#10`). A generated sheet shows approved cover rows with
+`In place of <duty> of <dd-mm-yyyy> — <reason>` and approved cancellation rows with
+`Cancelled`. The `CANCELLED_ROWS_UNAVAILABLE` and `COVER_REMARKS_UNAVAILABLE`
+warnings only appear when no ledger data is supplied. Attendance is not in the
+sheet or the Excel export (decision 0004), even though the Phase 5 attendance
+model and roster badges exist.
+See `docs/decisions/0004-phase-2-mwo-decisions.md`,
+`docs/decisions/0005-attendance.md` and `docs/decisions/0006-cover-swap-ledger.md`.
+
+## Cover, swap and cancellation ledger
+
+Administrators get a **Cover & swap** link (`/ledger`) in the main navigation:
+
+- Pick a month to see the ledger records, their decision history and any
+  detected reciprocal swap patterns.
+- Propose a **cover** (one leg with a covering staff member), a **swap** (two
+  reciprocal legs) or a **cancellation** (one leg, no covering staff member).
+  A proposal records the original duty, covering staff, reason and history; it
+  never changes the live roster.
+- **Approve**, **reject** or **cancel** a proposal. Approval applies the change
+  to the live roster in one transaction, re-checks the original duty, the
+  covering staff member's active status, approved leave and existing assignment,
+  and runs roster validation. Conflicts return `409` and change nothing.
+- Approved covers and swaps mark the original entry `cancelled` and add a
+  `cover` entry. Cancelling an approved change reverts those live entries and
+  keeps the full history.
+- The API permissions are `cover:read`, `cover:write` and `cover:approve`
+  (seeded to `ADMIN` only by default). Run `npm run db:seed --workspace
+  @imd-mwo/api` after migrating an existing database.
+- Swap-pattern detection is configurable with `SWAP_DETECTION_ENABLED`,
+  `SWAP_DETECTION_REQUIRE_SAME_DUTY` and `SWAP_DETECTION_REQUIRE_DIFFERENT_DATES`.
+  It is informational and never creates a repayment debt.
+
+The unresolved MWO questions `COVER-010`, `SWAP-009`, `SWAP-010` and `E1`-`E5`
+remain unresolved: there is no automatic cover selection, repayment ledger,
+compensation or notification. Attendance is not changed by the ledger.
 
 ## Attendance in the roster
 

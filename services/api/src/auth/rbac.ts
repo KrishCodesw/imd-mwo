@@ -22,6 +22,9 @@ export const PERMISSIONS = {
   ATTENDANCE_READ: "attendance:read",
   ATTENDANCE_WRITE: "attendance:write",
   ATTENDANCE_MANAGE: "attendance:manage",
+  COVER_READ: "cover:read",
+  COVER_WRITE: "cover:write",
+  COVER_APPROVE: "cover:approve",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -55,4 +58,7 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   [PERMISSIONS.ATTENDANCE_READ]: "Read attendance records.",
   [PERMISSIONS.ATTENDANCE_WRITE]: "Record, update and clear attendance.",
   [PERMISSIONS.ATTENDANCE_MANAGE]: "Manage the attendance status catalog.",
+  [PERMISSIONS.COVER_READ]: "Read cover, swap and cancellation ledger records.",
+  [PERMISSIONS.COVER_WRITE]: "Propose cover, swap and cancellation changes.",
+  [PERMISSIONS.COVER_APPROVE]: "Approve, reject and cancel cover, swap and cancellation changes.",
 };

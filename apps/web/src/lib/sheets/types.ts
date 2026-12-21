@@ -53,13 +53,18 @@ export type AuditAction =
   | "leave_submitted"
   | "leave_approved"
   | "leave_rejected"
-  | "leave_cancelled";
+  | "leave_cancelled"
+  | "duty_change_proposed"
+  | "duty_change_approved"
+  | "duty_change_rejected"
+  | "duty_change_cancelled";
 
 export type AuditTargetType =
   | "roster_entry"
   | "roster_month"
   | "generated_sheet"
-  | "leave_request";
+  | "leave_request"
+  | "duty_change";
 
 export type AuditEvent = {
   id: string;

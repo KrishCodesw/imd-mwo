@@ -44,6 +44,10 @@ const ACTION_LABELS: Record<string, string> = {
   leave_approved: "Leave approved",
   leave_rejected: "Leave rejected",
   leave_cancelled: "Leave cancelled",
+  duty_change_proposed: "Duty change proposed",
+  duty_change_approved: "Duty change approved",
+  duty_change_rejected: "Duty change rejected",
+  duty_change_cancelled: "Duty change cancelled",
 };
 
 const LOCATION_ORDER: SheetLocation[] = ["MWO", "Juhu"];

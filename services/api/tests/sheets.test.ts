@@ -87,6 +87,7 @@ const generatedRow = {
 function makePrisma(overrides: {
   rosterEntryRows?: unknown[];
   leaveRows?: unknown[];
+  dutyChangeRows?: unknown[];
   sheet?: unknown;
   events?: unknown[];
   decisions?: unknown[];
@@ -127,6 +128,9 @@ function makePrisma(overrides: {
     },
     leaveDecision: {
       findMany: vi.fn().mockResolvedValue(overrides.decisions ?? []),
+    },
+    dutyChange: {
+      findMany: vi.fn().mockResolvedValue(overrides.dutyChangeRows ?? []),
     },
     generatedSheet: {
       findUnique: vi.fn().mockImplementation(() =>

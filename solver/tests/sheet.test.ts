@@ -219,6 +219,45 @@ describe("buildSheetRows", () => {
     );
   });
 
+  it("writes a cover remark from the approved ledger link", () => {
+    const result = buildSheetRows({
+      sheet_date: "2026-10-28",
+      staff,
+      roster,
+      coverLinks: [{
+        staff_id: "amol",
+        date: "2026-10-29",
+        vacated_duty: "N",
+        vacated_date: "2026-10-29",
+        reason: "Approved leave",
+      }],
+      cancelledRows: [],
+    });
+
+    expect(result.rows.find((row) => row.name === "Amol Karawade")).toMatchObject({
+      kind: "cover",
+      remark: "In place of N of 29-10-2026 — Approved leave",
+    });
+    expect(result.warnings.map((warning) => warning.code)).not.toContain(
+      SHEET_WARNING_CODES.COVER_REMARKS_UNAVAILABLE,
+    );
+  });
+
+  it("warns when a cover row has no ledger link once cover links are supplied", () => {
+    const result = buildSheetRows({
+      sheet_date: "2026-10-28",
+      staff,
+      roster,
+      coverLinks: [],
+      cancelledRows: [],
+    });
+
+    expect(result.warnings).toContainEqual({
+      code: SHEET_WARNING_CODES.COVER_REMARKS_UNAVAILABLE,
+      message: "Cover row for staff amol on 2026-10-29 has no ledger link, so the replaced duty and reason are unknown.",
+    });
+  });
+
   it("sorts rows by date, location and name deterministically", () => {
     const result = buildSheetRows({
       sheet_date: "2026-10-28",

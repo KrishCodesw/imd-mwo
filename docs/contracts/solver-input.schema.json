@@ -69,7 +69,7 @@
     },
     "ledger": {
       "type": "array",
-      "description": "Open swap obligations: who covered whom and what is still owed. Shape is still open: question E3.",
+      "description": "Open swap obligations: who covered whom and what is still owed. Repayment and compensation remain unresolved (question E3); the cover and swap record itself is defined in duty-change.schema.json.",
       "items": {"type": "object"}
     }
   }

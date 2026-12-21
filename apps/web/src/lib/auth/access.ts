@@ -33,3 +33,13 @@ export function canAccessPersonalLeave(
 export function canAccessDutySheets(user: AuthUser | null): boolean {
   return user?.role === "ADMIN";
 }
+
+/**
+ * The cover, swap and cancellation ledger at `/ledger` is administrative.
+ * Access is role-based for the same reason as `/sheets`: a local database may
+ * not have seeded the cover permissions yet. The API still enforces
+ * `cover:read`, `cover:write` and `cover:approve`.
+ */
+export function canAccessCoverLedger(user: AuthUser | null): boolean {
+  return user?.role === "ADMIN";
+}

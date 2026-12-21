@@ -14,6 +14,7 @@ import { registerRosterRoutes } from "./roster.js";
 import { registerLeaveRoutes } from "./leave.js";
 import { registerAttendanceRoutes } from "./attendance.js";
 import { registerSheetRoutes } from "./sheets.js";
+import { registerDutyChangeRoutes } from "./duty-changes.js";
 
 export type AppOptions = {
   prisma?: PrismaClient;
@@ -183,6 +184,7 @@ export function buildApp(options: AppOptions = {}) {
     registerLeaveRoutes(api, prisma, authGuards);
     registerAttendanceRoutes(api, prisma, authGuards);
     registerSheetRoutes(api, prisma, authGuards);
+    registerDutyChangeRoutes(api, prisma, authGuards, config.swapDetection);
   });
 
   if (ownsPrismaClient) {

@@ -19,7 +19,8 @@ export type AuditTargetType =
   | "roster_month"
   | "generated_sheet"
   | "leave_request"
-  | "attendance_record";
+  | "attendance_record"
+  | "duty_change";
 
 /** Contract spelling of each stored enum value. */
 export const AUDIT_ACTION_LABELS: Record<$Enums.AuditAction, string> = {
@@ -31,6 +32,10 @@ export const AUDIT_ACTION_LABELS: Record<$Enums.AuditAction, string> = {
   ATTENDANCE_RECORDED: "attendance_recorded",
   ATTENDANCE_UPDATED: "attendance_updated",
   ATTENDANCE_CLEARED: "attendance_cleared",
+  DUTY_CHANGE_PROPOSED: "duty_change_proposed",
+  DUTY_CHANGE_APPROVED: "duty_change_approved",
+  DUTY_CHANGE_REJECTED: "duty_change_rejected",
+  DUTY_CHANGE_CANCELLED: "duty_change_cancelled",
 };
 
 export type AuditEventInput = {

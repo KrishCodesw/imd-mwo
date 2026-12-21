@@ -441,8 +441,8 @@ Do not treat roster submission as approval of a leave request. The confirmed adm
 | JUHU-005 | `PROPOSED` | Keep `MJ` and `EJ` as distinct duty codes until MWO confirms their meaning and timing. | Safe data handling. | `PARTIAL` |
 | JUHU-006 | `PROPOSED` | Keep `D1` as an unresolved code. Do not map it to another duty. | Safe data handling. | `PARTIAL` |
 | JUHU-007 | `PROPOSED` | Store `In place of Forecast` as a remark or reason. Do not use it as a duty code. | Data interpretation proposal. | `NOT IMPLEMENTED` |
-| JUHU-008 | `PROPOSED` | Store a cancellation as an event or status. Do not create a new duty code for it. | Data interpretation proposal. | `PARTIAL` |
-| JUHU-009 | `PROPOSED` | Link each replacement duty to the assignment or gap that it replaces. | Traceability proposal. | `NOT IMPLEMENTED` |
+| JUHU-008 | `PROPOSED` | Store a cancellation as an event or status. Do not create a new duty code for it. | Data interpretation proposal. | `IMPLEMENTED` — ledger cancellation kind and cancelled roster source |
+| JUHU-009 | `PROPOSED` | Link each replacement duty to the assignment or gap that it replaces. | Traceability proposal. | `IMPLEMENTED` — ledger leg links vacated and cover entry IDs |
 | JUHU-010 | `UNRESOLVED` | MWO has not confirmed whether Juhu has separate staff or shares staff with MWO. | Admin question C1. | `NOT IMPLEMENTED` |
 | JUHU-011 | `UNRESOLVED` | MWO has not defined `D1` or `In place of Forecast`. | Admin questions C1 and C2. | `NOT IMPLEMENTED` |
 | JUHU-012 | `UNRESOLVED` | MWO has not confirmed whether one person can work at MWO and Juhu on one date. | Admin question C3. | `NOT IMPLEMENTED` |
@@ -457,31 +457,31 @@ Do not assume that a person can move between locations on the same date. Require
 
 | ID | Status | Rule | Authority / evidence | Implementation |
 |---|---|---|---|---|
-| COVER-001 | `OBSERVED` | Sample rows include remarks such as `In place of M of 29-10-2026` and `In place of N of 31-10-2026`. | Sample duty-arrangement data. | `PARTIAL` |
-| COVER-002 | `OBSERVED` | The team plan requires ranked cover proposals, reasons and admin approval. | Team plan, Phase 3. | `NOT IMPLEMENTED` |
-| COVER-003 | `PROPOSED` | Each proposal must identify the vacancy, absent person, date, duty, location and candidate. | Proposal data rule. | `NOT IMPLEMENTED` |
-| COVER-004 | `PROPOSED` | Check eligibility, availability, overlap and configured rest before ranking a candidate. | Solver safeguard. | `NOT IMPLEMENTED` |
-| COVER-005 | `PROPOSED` | Return the reason and the result of each hard check with each proposal. | Explainability safeguard. | `NOT IMPLEMENTED` |
-| COVER-006 | `PROPOSED` | Mark a proposal `NEEDS_ADMIN_REVIEW` when a required check is unknown. | Safe validation behaviour. | `NOT IMPLEMENTED` |
-| COVER-007 | `PROPOSED` | Let an authorised admin accept, reject or edit a proposal before submission. | Approval workflow. | `NOT IMPLEMENTED` |
-| COVER-008 | `CONFIRMED` | An authorised admin's successful submission approves a selected roster change. No second approver is required in the MVP. | Project decision, 11 December 2026. | `PARTIAL` |
-| COVER-009 | `PROPOSED` | Do not send a notification before the approved roster change is committed. | Notification safeguard. | `NOT IMPLEMENTED` |
-| COVER-010 | `UNRESOLVED` | MWO has not defined the full cover-selection policy or its priority order. | Admin question E2. | `NOT IMPLEMENTED` |
+| COVER-001 | `OBSERVED` | Sample rows include remarks such as `In place of M of 29-10-2026` and `In place of N of 31-10-2026`. | Sample duty-arrangement data. | `IMPLEMENTED` — generated from approved cover links |
+| COVER-002 | `OBSERVED` | The team plan requires ranked cover proposals, reasons and admin approval. | Team plan, Phase 3. | `PARTIAL` — manual proposals with reasons and admin approval; solver ranking not built |
+| COVER-003 | `PROPOSED` | Each proposal must identify the vacancy, absent person, date, duty, location and candidate. | Proposal data rule. | `IMPLEMENTED` — ledger legs store both staff, date, location and duty |
+| COVER-004 | `PROPOSED` | Check eligibility, availability, overlap and configured rest before ranking a candidate. | Solver safeguard. | `PARTIAL` — approval checks active status, leave, existing assignment and configured validation |
+| COVER-005 | `PROPOSED` | Return the reason and the result of each hard check with each proposal. | Explainability safeguard. | `PARTIAL` — proposals carry a reason; full check results are not returned |
+| COVER-006 | `PROPOSED` | Mark a proposal `NEEDS_ADMIN_REVIEW` when a required check is unknown. | Safe validation behaviour. | `PARTIAL` — every proposal requires explicit admin approval; no automatic assignment |
+| COVER-007 | `PROPOSED` | Let an authorised admin accept, reject or edit a proposal before submission. | Approval workflow. | `PARTIAL` — accept, reject and cancel are implemented; editing a proposal is not |
+| COVER-008 | `CONFIRMED` | An authorised admin's successful submission approves a selected roster change. No second approver is required in the MVP. | Project decision, 11 December 2026. | `IMPLEMENTED` — ledger approval applies the change |
+| COVER-009 | `PROPOSED` | Do not send a notification before the approved roster change is committed. | Notification safeguard. | `PARTIAL` — no notifications exist; approval commits before any follow-up |
+| COVER-010 | `UNRESOLVED` | MWO has not defined the full cover-selection policy or its priority order. | Admin question E2. | `NOT IMPLEMENTED` — admin selects the covering staff member manually |
 
 ### 13.2 Swaps
 
 | ID | Status | Rule | Authority / evidence | Implementation |
 |---|---|---|---|---|
-| SWAP-001 | `OBSERVED` | The admin question list refers to a sample swap between two staff members for night duties. | Admin question E1. | `NOT IMPLEMENTED` |
-| SWAP-002 | `PROPOSED` | Store a swap as linked assignment changes. Do not store it only as a remark. | Data model proposal. | `NOT IMPLEMENTED` |
-| SWAP-003 | `PROPOSED` | Record who requested, agreed to and approved each swap. | Audit proposal. | `NOT IMPLEMENTED` |
-| SWAP-004 | `PROPOSED` | Validate every person, date, duty and location affected by a swap. | Validation proposal. | `NOT IMPLEMENTED` |
-| SWAP-005 | `PROPOSED` | Detect a reciprocal swap only when the linked changes meet the configured swap definition. | Solver proposal. | `NOT IMPLEMENTED` |
-| SWAP-006 | `PROPOSED` | Do not create a repayment debt for every cover event. | Ledger safeguard. | `NOT IMPLEMENTED` |
-| SWAP-007 | `PROPOSED` | If MWO approves a repayment process, record the amount or duty owed and its settlement. | Conditional ledger proposal. | `NOT IMPLEMENTED` |
-| SWAP-008 | `PROPOSED` | Keep corrections as reversal or adjustment events. Do not erase a ledger entry. | Audit proposal. | `NOT IMPLEMENTED` |
-| SWAP-009 | `UNRESOLVED` | MWO has not confirmed who can request or approve swaps. | Admin question E5. | `NOT IMPLEMENTED` |
-| SWAP-010 | `UNRESOLVED` | MWO has not confirmed whether cover is repaid, the repayment period or the unit owed. | Admin questions E3 and E4. | `NOT IMPLEMENTED` |
+| SWAP-001 | `OBSERVED` | The admin question list refers to a sample swap between two staff members for night duties. | Admin question E1. | `NOT IMPLEMENTED` — sample swap remains evidence only |
+| SWAP-002 | `PROPOSED` | Store a swap as linked assignment changes. Do not store it only as a remark. | Data model proposal. | `IMPLEMENTED` — two reciprocal legs on one ledger record |
+| SWAP-003 | `PROPOSED` | Record who requested, agreed to and approved each swap. | Audit proposal. | `PARTIAL` — requester and approver are recorded; separate agreement per staff member is not |
+| SWAP-004 | `PROPOSED` | Validate every person, date, duty and location affected by a swap. | Validation proposal. | `IMPLEMENTED` — both legs are re-checked and validated on approval |
+| SWAP-005 | `PROPOSED` | Detect a reciprocal swap only when the linked changes meet the configured swap definition. | Solver proposal. | `IMPLEMENTED` — configurable reciprocal-cover detection; informational only |
+| SWAP-006 | `PROPOSED` | Do not create a repayment debt for every cover event. | Ledger safeguard. | `IMPLEMENTED` — no debt is created |
+| SWAP-007 | `PROPOSED` | If MWO approves a repayment process, record the amount or duty owed and its settlement. | Conditional ledger proposal. | `NOT IMPLEMENTED` — blocked by SWAP-010 |
+| SWAP-008 | `PROPOSED` | Keep corrections as reversal or adjustment events. Do not erase a ledger entry. | Audit proposal. | `IMPLEMENTED` — decisions are appended; cancellation reverts live entries and keeps history |
+| SWAP-009 | `UNRESOLVED` | MWO has not confirmed who can request or approve swaps. | Admin question E5. | `PARTIAL` — admin-only `cover:*` permissions are an engineering default |
+| SWAP-010 | `UNRESOLVED` | MWO has not confirmed whether cover is repaid, the repayment period or the unit owed. | Admin questions E3 and E4. | `NOT IMPLEMENTED` — no repayment fields or calculation |
 | SWAP-011 | `UNRESOLVED` | MWO has not confirmed how compensatory leave is earned and granted. | Admin question E4. | `NOT IMPLEMENTED` |
 
 ---
@@ -506,12 +506,12 @@ Do not assume that a person can move between locations on the same date. Require
 |---|---|---|---|---|
 | SHEET-001 | `OBSERVED` | The system replaces daily manual Excel duty-arrangement sheets. | Team plan, section 1. | `PARTIAL` |
 | SHEET-002 | `OBSERVED` | Sample data has both a sheet date and a duty date. | `duty-arrangement-sheet.schema.json` and sample data. | `IMPLEMENTED` in contract |
-| SHEET-003 | `OBSERVED` | The draft sheet contract has `roster`, `leave`, `cover` and `cancelled` event kinds. | Draft v0 contract. | `PARTIAL` |
-| SHEET-004 | `PROPOSED` | Generate each sheet from the approved live roster and approved change records. | Data integrity proposal. | `PARTIAL` |
+| SHEET-003 | `OBSERVED` | The draft sheet contract has `roster`, `leave`, `cover` and `cancelled` event kinds. | Draft v0 contract. | `IMPLEMENTED` — all four kinds are emitted |
+| SHEET-004 | `PROPOSED` | Generate each sheet from the approved live roster and approved change records. | Data integrity proposal. | `IMPLEMENTED` — approved cover links and cancellations are included |
 | SHEET-005 | `PROPOSED` | Keep the sheet issue date separate from the duty date. | Contract rule. | `PARTIAL` |
 | SHEET-006 | `PROPOSED` | Group entries by duty date and location. | Output design proposal. | `PARTIAL` |
-| SHEET-007 | `PROPOSED` | Keep roster, leave, cover and cancellation events distinct. | Output design proposal. | `PARTIAL` |
-| SHEET-008 | `PROPOSED` | Show the original assignment and its replacement link for cover. | Traceability proposal. | `NOT IMPLEMENTED` |
+| SHEET-007 | `PROPOSED` | Keep roster, leave, cover and cancellation events distinct. | Output design proposal. | `IMPLEMENTED` |
+| SHEET-008 | `PROPOSED` | Show the original assignment and its replacement link for cover. | Traceability proposal. | `IMPLEMENTED` — `In place of <duty> of <date>` from the approved cover link |
 | SHEET-009 | `PROPOSED` | Preserve unexplained source remarks. Do not rewrite their meaning. | Import and output safeguard. | `PARTIAL` |
 | SHEET-010 | `OBSERVED` | The team plan calls for English output, with Hindi as an option. | Team plan, Phase 2. | `NOT IMPLEMENTED` |
 | SHEET-011 | `PROPOSED` | Store the roster version and rules version used to create each sheet. | Traceability proposal. | `PARTIAL` |
@@ -627,7 +627,7 @@ Keep production generation and automatic cover disabled until MWO confirms the r
 |---|---|---|---|---|
 | DATA-001 | `OBSERVED` | The current database has staff, roster entries, roles, permissions, users and auth sessions. | `services/api/prisma/schema.prisma`. | `IMPLEMENTED` |
 | DATA-002 | `OBSERVED` | The current roster entry stores staff, date, location, duty and source. | Prisma schema. | `IMPLEMENTED` |
-| DATA-003 | `OBSERVED` | The current database does not include batch, cycle, ledger or full history models. It now includes leave and attendance models. | Prisma schema. | `PARTIAL` |
+| DATA-003 | `OBSERVED` | The current database does not include batch, cycle or full roster history models. It now includes leave, attendance and the cover/swap ledger. | Prisma schema. | `PARTIAL` |
 | DATA-004 | `PROPOSED` | Record the actor, time, action, target, before value, after value and reason for each approved change. | Audit proposal. | `PARTIAL` |
 | DATA-005 | `PROPOSED` | Keep historical roster versions. Do not overwrite the only copy of an approved roster. | History proposal. | `NOT IMPLEMENTED` |
 | DATA-006 | `PROPOSED` | Keep rules configuration versions and their effective dates. | Versioning proposal. | `NOT IMPLEMENTED` |
@@ -731,9 +731,9 @@ This section separates the current repository from the planned product.
 | Attendance | Attendance model, configurable status catalog, monthly read and admin-only write API, roster badges. | `PARTIAL` |
 | Batch and cycle | No batch or cycle model in the current database. | `NOT IMPLEMENTED` |
 | Solver | Technical proof of concept only. | `PARTIAL` |
-| Cover workflow | No end-to-end proposal and approval feature. | `NOT IMPLEMENTED` |
-| Swap ledger | No ledger model or workflow. | `NOT IMPLEMENTED` |
-| Audit | Append-only audit events for roster entries, roster submission and sheet generation, combined with leave decisions. | `PARTIAL` |
+| Cover workflow | Ledger API and admin screen for cover, swap and cancellation proposals with approval, rejection and cancellation history. | `PARTIAL` |
+| Swap ledger | Ledger records cover, swap and cancellation legs with history; no repayment or compensation ledger. | `PARTIAL` |
+| Audit | Append-only audit events for roster entries, roster submission, sheet generation, leave decisions and ledger decisions. | `PARTIAL` |
 | Sheet export | Generated sheet document, stored sheet, printable HTML and Excel export of the roster grid, one worksheet per location. Formal issue and signing are not built. | `PARTIAL` |
 | Notifications | No approved channel or send workflow. | `NOT IMPLEMENTED` |
 | AI | Proposed in the team plan only. | `NOT IMPLEMENTED` |

@@ -12,6 +12,20 @@ enum RosterEntrySource {
   override
   cover
   leave
+  cancelled
+}
+
+enum DutyChangeKind {
+  COVER
+  SWAP
+  CANCELLATION
+}
+
+enum DutyChangeStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+  CANCELLED
 }
 
 enum LeaveStatus {
@@ -81,6 +95,7 @@ model LeaveRequest {
   remarks          String?       @map("remarks")
   source           String?       @map("source")
   decisions        LeaveDecision[]
+  dutyChanges      DutyChange[]
   staff            Staff         @relation(fields: [staffId], references: [id], onDelete: Restrict)
   typeRef          LeaveType     @relation(fields: [type], references: [code], onDelete: Restrict)
 
@@ -125,6 +140,8 @@ model Staff {
   leaveRequests LeaveRequest[]
   leaveBalances LeaveBalance[]
   attendanceRecords AttendanceRecord[]
+  dutyChangesVacated DutyChangeLeg[] @relation("DutyChangeVacatedStaff")
+  dutyChangesCovering DutyChangeLeg[] @relation("DutyChangeCoveringStaff")
   user          User?
 
   @@map("staff")
@@ -212,6 +229,70 @@ model AuthSession {
   @@map("auth_sessions")
 }
 
+/// One cover, swap or cancellation proposal and its approval trail (Issue #10).
+model DutyChange {
+  id             String           @id @default(cuid())
+  kind           DutyChangeKind
+  status         DutyChangeStatus @default(PROPOSED)
+  reason         String
+  requestedBy    String           @map("requested_by")
+  requestedAt    DateTime         @default(now()) @map("requested_at")
+  decidedBy      String?          @map("decided_by")
+  decidedAt      DateTime?        @map("decided_at")
+  decisionReason String?          @map("decision_reason")
+  leaveRequestId String?          @map("leave_request_id")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  leaveRequest   LeaveRequest?    @relation(fields: [leaveRequestId], references: [id], onDelete: SetNull)
+  legs           DutyChangeLeg[]
+  decisions      DutyChangeDecision[]
+
+  @@index([status])
+  @@index([kind])
+  @@index([requestedAt])
+  @@map("duty_changes")
+}
+
+/// One affected duty. A swap has two reciprocal legs; cover and cancellation have one.
+model DutyChangeLeg {
+  id                 String            @id @default(cuid())
+  dutyChangeId       String            @map("duty_change_id")
+  position           Int
+  vacatedStaffId     String            @map("vacated_staff_id")
+  vacatedDate        DateTime          @db.Date @map("vacated_date")
+  vacatedLocation    String            @map("vacated_location")
+  vacatedDuty        String            @map("vacated_duty")
+  vacatedEntryId     String?           @map("vacated_entry_id")
+  originalSource     RosterEntrySource @default(roster) @map("original_source")
+  coveringStaffId    String?           @map("covering_staff_id")
+  coveringDuty       String?           @map("covering_duty")
+  coverEntryId       String?           @map("cover_entry_id")
+  dutyChange         DutyChange        @relation(fields: [dutyChangeId], references: [id], onDelete: Cascade)
+  vacatedStaff       Staff             @relation("DutyChangeVacatedStaff", fields: [vacatedStaffId], references: [id], onDelete: Restrict)
+  coveringStaff      Staff?            @relation("DutyChangeCoveringStaff", fields: [coveringStaffId], references: [id], onDelete: Restrict)
+
+  @@index([dutyChangeId])
+  @@index([vacatedEntryId])
+  @@index([vacatedStaffId, vacatedDate])
+  @@index([coveringStaffId, vacatedDate])
+  @@map("duty_change_legs")
+}
+
+/// Append-only status history for one duty change.
+model DutyChangeDecision {
+  id             String            @id @default(cuid())
+  dutyChangeId   String            @map("duty_change_id")
+  fromStatus     DutyChangeStatus? @map("from_status")
+  toStatus       DutyChangeStatus  @map("to_status")
+  decidedBy      String            @map("decided_by")
+  decidedAt      DateTime          @default(now()) @map("decided_at")
+  reason         String?
+  dutyChange     DutyChange        @relation(fields: [dutyChangeId], references: [id], onDelete: Cascade)
+
+  @@index([dutyChangeId])
+  @@map("duty_change_decisions")
+}
+
 enum AuditAction {
   ROSTER_ENTRY_CREATED
   ROSTER_ENTRY_UPDATED
@@ -221,6 +302,10 @@ enum AuditAction {
   ATTENDANCE_RECORDED
   ATTENDANCE_UPDATED
   ATTENDANCE_CLEARED
+  DUTY_CHANGE_PROPOSED
+  DUTY_CHANGE_APPROVED
+  DUTY_CHANGE_REJECTED
+  DUTY_CHANGE_CANCELLED
 }
 
 /// Append-only record of an approved change (DATA-004, CORE-004).

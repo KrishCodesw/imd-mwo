@@ -36,16 +36,11 @@
       "designation": "Scientific Assistant",
       "duty": "EJ",
       "leave_type": null,
-      "remark": "",
+      "remark": "In place of N of 29-10-2026 — Approved cover",
       "kind": "cover"
     }
   ],
-  "warnings": [
-    {
-      "code": "COVER_REMARKS_UNAVAILABLE",
-      "message": "Cover remarks and swap links need the cover and swap ledger (Issue #10)."
-    }
-  ],
+  "warnings": [],
   "source": {
     "rules_version": "docs/rules.md working baseline 1.0",
     "roster_version": null,

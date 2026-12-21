@@ -167,9 +167,17 @@ Used in `solver/src/sheet.ts`, `solver/src/sheet-html.ts`, `services/api/src/she
 
 - **Row precedence.** For one staff member on one duty date, an APPROVED leave record replaces the roster row and the leave type is added. The duty code is copied from the roster entry, because the sample sheets keep the duty next to the leave type. A roster entry with source `cover` becomes a `cover` row. Every other entry becomes a `roster` row. This precedence is a project decision, not an MWO rule.
 - **Leave never deletes the duty.** Leave approval keeps the roster entry (`LEAVE-006`), so a generated sheet shows one leave row where the sample sheet shows a leave row, not two rows.
-- **Sample remarks are not reproduced.** The remarks "Approved", "As per roster", "In place of …" and "Cancelled" are source artefacts. The generated sheet leaves `remark` empty and reports the difference, rather than inventing wording (`SHEET-009`, `SHEET-012`).
-- **Cancelled rows are unavailable.** There is no cancelled record until the cover and swap ledger exists (Issue #10). Every generated sheet therefore reports `CANCELLED_ROWS_UNAVAILABLE`.
-- **Cover remarks and swap links are unavailable.** A cover row is copied from `roster_entries.source = cover`, but the duty it replaced is not stored, so the sheet reports `COVER_REMARKS_UNAVAILABLE` (Issue #10, `SHEET-008`).
+- **Unlinked sample remarks are not reproduced.** The remarks "Approved" and "As per roster" are source artefacts. The generated sheet leaves `remark` empty for roster and leave rows, rather than inventing wording (`SHEET-009`, `SHEET-012`). The `In place of …` and `Cancelled` remarks are written only from approved ledger records (decision 0006).
+- **Cancelled rows come from the ledger.** Approved cancellation and cover/swap
+  changes supply `cancelledRows` and `coverLinks` to the sheet builder. A
+  cancelled row keeps its original staff, duty, location and date and has the
+  remark `Cancelled`. When no ledger data is supplied at all, the builder still
+  reports `CANCELLED_ROWS_UNAVAILABLE` instead of guessing.
+- **Cover remarks come from the ledger.** An approved cover link supplies the
+  replaced duty, date and reason, rendered as
+  `In place of <duty> of <dd-mm-yyyy> — <reason>`. A cover row without a link
+  reports `COVER_REMARKS_UNAVAILABLE` when ledger links were supplied, and the
+  builder keeps the blanket warning when no cover-link data was supplied at all.
 - **The sheet contract is not widened.** `duty`, `designation` and `leave_type` keep the values in `docs/contracts/duty-arrangement-sheet.schema.json`. A value outside those lists is skipped and reported (`DUTY_CODE_NOT_IN_CONTRACT`, `LEAVE_TYPE_NOT_IN_CONTRACT`, `UNKNOWN_DESIGNATION`). Confirm the value with MWO (`C1`, `C4`, `D1`) before changing the contract.
 - **Approved leave with no roster entry is reported, not placed.** The location is unknown, so the row is not emitted (`LEAVE_ROW_WITHOUT_ROSTER_ENTRY`).
 - **One sheet covers the duty dates the caller selects.** The caller supplies `sheet_date` and, optionally, `dates`. There is no confirmed rule for how far ahead a sheet is made (`F1`), so nothing is enforced and no default range beyond the roster month is assumed.
@@ -183,6 +191,47 @@ Used in `solver/src/sheet.ts`, `solver/src/sheet-html.ts`, `services/api/src/she
 - **The duty sheet screen is administrative.** The `/sheets` page and its navigation link are shown to the `ADMIN` role only. The API still enforces `sheet:read`, `sheet:generate`, `audit:read` and `roster:write`, so a missing local permission surfaces as a `403` in the screen instead of a hidden button (`decision 0004`).
 - **Batch grouping is not modelled.** Sheets and the Excel export cover a month, optionally narrowed by location or duty dates. There is no batch entity or batch filter (`A1`, `A6` stay `UNRESOLVED`; decision 0004).
 - **The sample data does not pass its own duplicate-duty rule.** Loading `seed/sample_duty_arrangements.json` gives staff `avinash-sarvekar` two duties on 2026-10-30 at MWO (`N` and `M`), so `validateRoster` returns `DUPLICATE_DUTY` for month 2026-10 and any roster write for that month is rejected until an admin resolves it. This is source data, not an MWO rule.
+
+## Cover, swap and cancellation ledger assumptions
+
+Used in `services/api/src/duty-changes.ts`, `services/api/src/duty-changes-rules.ts`
+and `apps/web/src/lib/ledger`. None of these is a confirmed MWO rule or policy.
+See `docs/rules.md` section 13, open questions `E1`-`E5`, and
+[decision 0006](decisions/0006-cover-swap-ledger.md).
+
+- **Proposals never touch the live roster.** A `DutyChange` starts as `proposed`.
+  Only explicit admin approval (`cover:approve`) updates `roster_entries`, inside
+  one transaction. Rejection and cancellation of a proposal leave the roster
+  unchanged.
+- **Approval is guarded.** Before writing, approval re-reads the original roster
+  entry, rejects a changed or already cancelled entry (`409`), checks the covering
+  staff member is active, has no approved leave on the date and no existing
+  non-cancelled assignment at that date and location, rejects another open change
+  on the same duty or covering slot (`409 DUTY_CHANGE_CONFLICT`), and runs the
+  configured roster validation. Unresolved validation rules are not treated as
+  failures; only `FAIL` results block approval.
+- **Cover and swap write two roster facts.** The vacated entry stays in the table
+  with `source = cancelled` for traceability, and a new entry with
+  `source = cover` is created for the covering staff member. Swap legs are
+  reciprocal: each staff member covers the other's duty. Cancellation changes
+  the vacated entry to `source = cancelled` and creates no cover entry.
+- **Cancelling an approved change reverts the live entries.** The original entry
+  returns to its recorded `originalSource` and the cover entry is deleted. The
+  ledger record and every decision stay in history.
+- **Permissions are admin-only by default.** `cover:read`, `cover:write` and
+  `cover:approve` are granted to the seeded `ADMIN` role only. This is an
+  engineering default until MWO answers `E5`/`SWAP-009`.
+- **Swap detection is informational and configurable.** Reciprocal approved
+  covers are reported as a detected swap pattern. The default requires the same
+  duty and different dates; all three switches are environment variables
+  (`SWAP_DETECTION_ENABLED`, `SWAP_DETECTION_REQUIRE_SAME_DUTY`,
+  `SWAP_DETECTION_REQUIRE_DIFFERENT_DATES`). It never creates a debt or repayment
+  (`E3`, `SWAP-010`).
+- **Attendance is not part of the ledger.** Approving or cancelling a change does
+  not create, change or clear attendance records.
+- **A single `leave_request_id` link is optional.** A cover proposal may point at
+  a leave request for context, but approving the cover does not approve or cancel
+  the leave, and approving leave does not create a cover proposal (`D5`).
 
 ## Database setup and deployment
 

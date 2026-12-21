@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { canAccessPersonalLeave } from "./access";
+import { canAccessCoverLedger, canAccessPersonalLeave } from "./access";
 import type { AuthUser } from "./types";
+
+function admin(overrides: Partial<AuthUser> = {}): AuthUser {
+  return {
+    id: "user-admin",
+    email: "admin@mwo.local",
+    name: "Admin",
+    role: "ADMIN",
+    permissions: [],
+    staff_id: null,
+    ...overrides,
+  };
+}
 
 function user(overrides: Partial<AuthUser> = {}): AuthUser {
   return {
@@ -51,5 +63,13 @@ describe("canAccessPersonalLeave", () => {
 
   it("denies an anonymous user", () => {
     expect(canAccessPersonalLeave(null, true)).toBe(false);
+  });
+});
+
+describe("canAccessCoverLedger", () => {
+  it("allows an administrator and denies an employee or anonymous user", () => {
+    expect(canAccessCoverLedger(admin())).toBe(true);
+    expect(canAccessCoverLedger(user({ role: "EMPLOYEE" }))).toBe(false);
+    expect(canAccessCoverLedger(null)).toBe(false);
   });
 });

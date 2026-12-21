@@ -10,10 +10,12 @@
  * 1. Approved leave for a staff member on a duty date replaces the roster row
  *    for that person on that date. The duty code is kept, because the sample
  *    sheets keep it, and the leave type is added.
- * 2. A roster entry with source `cover` becomes a `cover` row.
+ * 2. A roster entry with source `cover` becomes a `cover` row. When an
+ *    approved cover link exists, its remark names the replaced duty and reason.
  * 3. Every other roster entry becomes a `roster` row.
- * 4. Cancelled rows need the cover and swap ledger (Issue #10). Until then the
- *    sheet reports `CANCELLED_ROWS_UNAVAILABLE` instead of guessing.
+ * 4. Approved cancellation rows are supplied by the cover and swap ledger
+ *    (Issue #10). When the caller supplies no cancellation data, the sheet
+ *    reports `CANCELLED_ROWS_UNAVAILABLE` instead of guessing.
  */
 
 import { DUTY_CODES, LEAVE_TYPES, type Designation } from "./domain.js";
@@ -57,6 +59,17 @@ export type SheetLeaveBlock = {
   date: string;
   leave_type: string | null;
   vacated_duty: string | null;
+};
+
+/** One approved cover link from the cover and swap ledger (Issue #10). */
+export type SheetCoverLink = {
+  /** Covering staff member, matched to a roster row with source `cover`. */
+  staff_id: string;
+  date: string;
+  vacated_staff_id?: string;
+  vacated_duty: string;
+  vacated_date: string;
+  reason?: string | null;
 };
 
 export type SheetWarning = {
@@ -104,7 +117,9 @@ export type BuildSheetRowsInput = {
   /** Optional duty-date filter, for example one month of dates. */
   dates?: string[];
   location?: SheetLocation;
-  /** Supplied only when a cover and swap ledger exists (Issue #10). */
+  /** Approved cover links from the ledger. Supplied by the API when available. */
+  coverLinks?: SheetCoverLink[];
+  /** Approved cancellation rows. Supplied only when a cover and swap ledger exists (Issue #10). */
   cancelledRows?: SheetRow[];
 };
 
@@ -136,6 +151,12 @@ export function buildSheetRows(input: BuildSheetRowsInput): BuildSheetRowsResult
   const warnings: SheetWarning[] = [];
   const staffById = new Map(input.staff.map((member) => [member.id, member]));
   const dateFilter = input.dates === undefined ? null : new Set(input.dates);
+
+  const coverByKey = new Map<string, SheetCoverLink>();
+  for (const link of input.coverLinks ?? []) {
+    const key = staffKey(link.staff_id, link.date);
+    if (!coverByKey.has(key)) coverByKey.set(key, link);
+  }
 
   const leaveByKey = new Map<string, SheetLeaveBlock>();
   for (const block of input.leave ?? []) {
@@ -203,6 +224,15 @@ export function buildSheetRows(input: BuildSheetRowsInput): BuildSheetRowsResult
       continue;
     }
 
+    const coverLink = kind === "cover" ? coverByKey.get(key) : undefined;
+    if (kind === "cover" && input.coverLinks !== undefined && !coverLink) {
+      warnings.push(warning(
+        SHEET_WARNING_CODES.COVER_REMARKS_UNAVAILABLE,
+        "Cover row for staff " + entry.staff_id + " on " + entry.date
+          + " has no ledger link, so the replaced duty and reason are unknown.",
+      ));
+    }
+
     rows.push({
       sheet_date: input.sheet_date,
       location: entry.location,
@@ -211,7 +241,7 @@ export function buildSheetRows(input: BuildSheetRowsInput): BuildSheetRowsResult
       designation: member.designation,
       duty: entry.duty,
       leave_type: contractLeaveType(leaveBlock?.leave_type ?? null, warnings),
-      remark: "",
+      remark: coverLink ? coverRemark(coverLink) : "",
       kind,
     });
   }
@@ -234,14 +264,14 @@ export function buildSheetRows(input: BuildSheetRowsInput): BuildSheetRowsResult
     rows.push({ ...row, sheet_date: input.sheet_date });
   }
 
-  if ((input.cancelledRows ?? []).length === 0) {
+  if (input.cancelledRows === undefined) {
     warnings.push(warning(
       SHEET_WARNING_CODES.CANCELLED_ROWS_UNAVAILABLE,
       "Cancelled rows need the cover and swap ledger (Issue #10), so none are shown.",
     ));
   }
 
-  if (rows.some((row) => row.kind === "cover")) {
+  if (input.coverLinks === undefined && rows.some((row) => row.kind === "cover")) {
     warnings.push(warning(
       SHEET_WARNING_CODES.COVER_REMARKS_UNAVAILABLE,
       "Cover remarks and the replaced duty need the cover and swap ledger (Issue #10).",
@@ -268,7 +298,17 @@ function contractLeaveType(value: string | null, warnings: SheetWarning[]): stri
   return null;
 }
 
-function rowKind(entry: SheetRosterEntry, leaveBlock: SheetLeaveBlock | undefined): SheetKind {  if (leaveBlock) return "leave";
+/** Format the replaced duty and date the way the sample sheets write it. */
+function coverRemark(link: SheetCoverLink): string {
+  const [year, month, day] = link.vacated_date.split("-");
+  const dateLabel = year && month && day ? `${day}-${month}-${year}` : link.vacated_date;
+  const linkText = `In place of ${link.vacated_duty} of ${dateLabel}`;
+  const reason = link.reason?.trim();
+  return reason ? `${linkText} — ${reason}` : linkText;
+}
+
+function rowKind(entry: SheetRosterEntry, leaveBlock: SheetLeaveBlock | undefined): SheetKind {
+  if (leaveBlock) return "leave";
   if (entry.source === "cover") return "cover";
   if (entry.source === "leave") return "leave";
   return "roster";

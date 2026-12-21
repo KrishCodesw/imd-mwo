@@ -54,6 +54,9 @@ function auth(userValue: AuthUser, canWriteLeave: boolean): AuthContextValue {
     canWriteLeave,
     canApproveLeave: userValue.role === "ADMIN",
     canWriteAttendance: userValue.role === "ADMIN",
+    canReadCover: userValue.role === "ADMIN",
+    canWriteCover: userValue.role === "ADMIN",
+    canApproveCover: userValue.role === "ADMIN",
     login: vi.fn(),
     logout: vi.fn(),
     logoutEverywhere: vi.fn(),
@@ -122,6 +125,18 @@ describe("MainNav role-based links", () => {
     render(<MainNav />);
 
     expect(screen.queryByRole("link", { name: "Duty sheets" })).toBeNull();
+  });
+
+  it("shows the cover ledger link to an administrator only", () => {
+    renderNav(user({ role: "ADMIN" }), true);
+
+    expect(screen.getByRole("link", { name: "Cover & swap" })).toBeTruthy();
+  });
+
+  it("hides the cover ledger link from an employee", () => {
+    renderNav(user({ role: "EMPLOYEE" }), true);
+
+    expect(screen.queryByRole("link", { name: "Cover & swap" })).toBeNull();
   });
 
   it("shows My leave to a linked administrator with leave permission", () => {
